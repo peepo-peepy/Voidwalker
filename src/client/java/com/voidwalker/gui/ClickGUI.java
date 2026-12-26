@@ -8,14 +8,14 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class ClickGUI extends Screen {
-    private static final ResourceLocation GUI_FONT = ResourceLocation.fromNamespaceAndPath("voidwalker", "default");
+    private static final Identifier GUI_FONT = Identifier.fromNamespaceAndPath("voidwalker", "default");
     private static final int SIDEBAR_W = 100;
     private static final int SIDEBAR_H = 250;
     private static final int PANEL_W   = 200;
