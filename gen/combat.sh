@@ -299,8 +299,11 @@ package com.voidwalker.module.modules.combat;
 import com.voidwalker.module.Category;
 import com.voidwalker.module.Module;
 import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.item.Equipable;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.equipment.Equippable;
 
 public class AutoArmor extends Module {
     public AutoArmor() { super("AutoArmor", "Equips best armor", Category.COMBAT); }
@@ -309,8 +312,9 @@ public class AutoArmor extends Module {
         int size = mc.player.getInventory().getContainerSize();
         for (int inv = 0; inv < size; inv++) {
             ItemStack stack = mc.player.getInventory().getItem(inv);
-            if (!(stack.getItem() instanceof Equipable equipable)) continue;
-            int targetSlot = switch (equipable.getEquipmentSlot()) {
+            Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+            if (equippable == null) continue;
+            int targetSlot = switch (equippable.slot()) {
                 case HEAD -> 5;
                 case CHEST -> 6;
                 case LEGS -> 7;
@@ -416,7 +420,7 @@ public class Surround extends Module {
         for (BlockPos pos : ring) {
             if (mc.level.getBlockState(pos).isAir()) {
                 mc.player.getInventory().setSelectedSlot(slot);
-                mc.gameMode.useItemOn(mc.player, mc.level, InteractionHand.MAIN_HAND,
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                     new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
                 return;
             }
