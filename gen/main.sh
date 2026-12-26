@@ -138,7 +138,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.KeyMapping;
-import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
 public class VoidwalkerClient implements ClientModInitializer {
@@ -238,62 +237,17 @@ public abstract class Module {
         if (keybind == 0) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.getWindow() == null) return;
-        boolean down = GLFW.glfwGetKey(mc.getWindow().getWindow(), keybind) == GLFW.GLFW_PRESS;
+        boolean down = com.mojang.blaze3d.platform.InputConstants.isKeyDown(
+            mc.getWindow().getWindow(), keybind);
         if (down && !keyPressed) toggle();
         keyPressed = down;
     }
-
     protected void onEnable() {}
     protected void onDisable() {}
     public void onTick() {}
     public void onRender2D(int width, int height) {}
     public void onRender3D(float partialTick) {}
     public String getHudInfo() { return ""; }
-}
-EOF
-
-emit src/client/java/com/voidwalker/util/RenderUtil.java <<'EOF'
-package com.voidwalker.util;
-
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
-import net.minecraft.client.renderer.GameRenderer;
-import org.joml.Matrix4f;
-
-public class RenderUtil {
-    public static void drawLine2D(PoseStack ps, float x1, float y1, float x2, float y2, int color) {
-        Matrix4f m = ps.last().pose();
-        float a = (color >> 24 & 0xFF) / 255f;
-        float r = (color >> 16 & 0xFF) / 255f;
-        float g = (color >> 8 & 0xFF) / 255f;
-        float b = (color & 0xFF) / 255f;
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder bb = Tesselator.getInstance().getBuilder();
-        bb.begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
-        bb.vertex(m, x1, y1, 0).color(r, g, b, a).endVertex();
-        bb.vertex(m, x2, y2, 0).color(r, g, b, a).endVertex();
-        Tesselator.getInstance().end();
-        RenderSystem.disableBlend();
-    }
-
-    public static void fillRect(PoseStack ps, float x, float y, float w, float h, int color) {
-        Matrix4f m = ps.last().pose();
-        float a = (color >> 24 & 0xFF) / 255f;
-        float r = (color >> 16 & 0xFF) / 255f;
-        float g = (color >> 8 & 0xFF) / 255f;
-        float b = (color & 0xFF) / 255f;
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferBuilder bb = Tesselator.getInstance().getBuilder();
-        bb.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        bb.vertex(m, x, y + h, 0).color(r, g, b, a).endVertex();
-        bb.vertex(m, x + w, y + h, 0).color(r, g, b, a).endVertex();
-        bb.vertex(m, x + w, y, 0).color(r, g, b, a).endVertex();
-        bb.vertex(m, x, y, 0).color(r, g, b, a).endVertex();
-        Tesselator.getInstance().end();
-        RenderSystem.disableBlend();
-    }
 }
 EOF
 
@@ -420,15 +374,16 @@ done
 echo "  [scan] $TOTAL module(s)"
 
 {
+echo "package com.voidwalker.module;"
+echo
+
+for cat in "${CAT_ORDER[@]}"; do
+    mods="${BY_CAT[$cat]:-}"
+    [ -n "$mods" ] || continue
+    echo "import com.voidwalker.module.modules.${cat,,}.*;"
+done
+
 cat <<'HEADER'
-package com.voidwalker.module;
-
-import com.voidwalker.module.modules.combat.*;
-import com.voidwalker.module.modules.movement.*;
-import com.voidwalker.module.modules.player.*;
-import com.voidwalker.module.modules.render.*;
-import com.voidwalker.module.modules.misc.*;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -437,7 +392,6 @@ public class ModuleManager {
 
     public void init() {
 HEADER
-
 for cat in "${CAT_ORDER[@]}"; do
     mods="${BY_CAT[$cat]:-}"
     [ -n "$mods" ] || continue
