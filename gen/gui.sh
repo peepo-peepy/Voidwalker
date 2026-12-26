@@ -130,7 +130,7 @@ public class ClickGUI extends Screen {
     private void renderSidebar(GuiGraphics g, int x, int y, int mx, int my, float alpha) {
         g.fill(x, y, x + SIDEBAR_W, y + SIDEBAR_H, withAlpha(BG_SIDEBAR, alpha));
         g.fill(x, y, x + SIDEBAR_W, y + HEADER_H, withAlpha(BG_HEADER, alpha));
-        g.drawString(this.font, "voidwalker", x + PADDING, y + 7, withAlpha(ACCENT, alpha));
+        g.drawString(Minecraft.getInstance().font, "voidwalker", x + PADDING, y + 7, withAlpha(ACCENT, alpha));
 
         int rowY = y + HEADER_H + 2;
         for (Category cat : Category.values()) {
@@ -145,7 +145,7 @@ public class ClickGUI extends Screen {
             int color = active ? withAlpha(ACCENT, alpha)
                       : hover  ? withAlpha(TEXT, alpha)
                       :          withAlpha(TEXT_DIM, alpha);
-            g.drawString(this.font, cat.display, x + PADDING + 4, rowY + 4, color);
+            g.drawString(Minecraft.getInstance().font, cat.display, x + PADDING + 4, rowY + 4, color);
             rowY += ROW_H;
         }
     }
@@ -156,7 +156,7 @@ public class ClickGUI extends Screen {
 
         g.fill(x, y, x + PANEL_W, y + panelH, withAlpha(BG_PANEL, alpha));
         g.fill(x, y, x + PANEL_W, y + HEADER_H, withAlpha(BG_HEADER, alpha));
-        g.drawString(this.font, panelCategory.display, x + PADDING, y + 7,
+        g.drawString(Minecraft.getInstance().font, panelCategory.display, x + PADDING, y + 7,
                      withAlpha(TEXT, alpha));
 
         int rowY = y + HEADER_H;
@@ -165,7 +165,7 @@ public class ClickGUI extends Screen {
             if (hover)
                 g.fill(x, rowY, x + PANEL_W, rowY + ROW_H, withAlpha(HOVER, alpha));
 
-            g.drawString(this.font, m.getName(), x + PADDING, rowY + 4,
+            g.drawString(Minecraft.getInstance().font, m.getName(), x + PADDING, rowY + 4,
                 m.isEnabled() ? withAlpha(TEXT, alpha) : withAlpha(TEXT_DIM, alpha));
 
             float cur    = toggleAnim.getOrDefault(m, m.isEnabled() ? 1f : 0f);
