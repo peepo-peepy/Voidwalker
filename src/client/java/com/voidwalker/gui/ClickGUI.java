@@ -7,7 +7,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
-import org.lwjgl.glfw.GLFW;
 
 import java.util.HashMap;
 import java.util.List;
@@ -33,7 +32,6 @@ public class ClickGUI extends Screen {
 
     private Category panelCategory = null;
     private long lastFrame = System.nanoTime();
-    private boolean leftDown = false;
     private float openProgress = 0f;
     private float panelProgress = 0f;
     private final Map<Module, Float> toggleAnim = new HashMap<>();
@@ -60,11 +58,6 @@ public class ClickGUI extends Screen {
         lastFrame = now;
 
         openProgress = approach(openProgress, 1f, dt * 6f);
-
-        long win = Minecraft.getInstance().getWindow().handle();
-        boolean down = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
-        if (down && !leftDown) handleClick(mouseX, mouseY);
-        leftDown = down;
 
         int totalW = SIDEBAR_W + GAP + PANEL_W;
         int x0 = (this.width - totalW) / 2;
@@ -171,6 +164,15 @@ public class ClickGUI extends Screen {
                 py += ROW_H;
             }
         }
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == 0) {
+            handleClick((int) mouseX, (int) mouseY);
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
