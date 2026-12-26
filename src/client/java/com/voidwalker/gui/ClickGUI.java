@@ -61,7 +61,7 @@ public class ClickGUI extends Screen {
 
         openProgress = approach(openProgress, 1f, dt * 6f);
 
-        long win = Minecraft.getInstance().getWindow().getWindow();
+        long win = Minecraft.getInstance().getWindow().handle();
         boolean down = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         if (down && !leftDown) handleClick(mouseX, mouseY);
         leftDown = down;
