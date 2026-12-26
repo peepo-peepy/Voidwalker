@@ -22,7 +22,7 @@ public class Surround extends Module {
         for (BlockPos pos : ring) {
             if (mc.level.getBlockState(pos).isAir()) {
                 mc.player.getInventory().setSelectedSlot(slot);
-                mc.gameMode.useItemOn(mc.player, mc.level, InteractionHand.MAIN_HAND,
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                     new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
                 return;
             }
