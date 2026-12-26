@@ -1,0 +1,187 @@
+package com.voidwalker.gui;
+
+import com.voidwalker.VoidwalkerClient;
+import com.voidwalker.module.Category;
+import com.voidwalker.module.Module;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class ClickGUI extends Screen {
+    private static final int SIDEBAR_W = 100;
+    private static final int SIDEBAR_H = 250;
+    private static final int PANEL_W   = 200;
+    private static final int ROW_H     = 16;
+    private static final int HEADER_H  = 22;
+    private static final int PADDING   = 6;
+    private static final int GAP       = 4;
+
+    private static final int BG_SIDEBAR = 0xEE0E0E12;
+    private static final int BG_PANEL   = 0xEE14141A;
+    private static final int BG_HEADER  = 0xEE1A1A22;
+    private static final int ACCENT     = 0xFF00FF88;
+    private static final int TEXT       = 0xFFFFFFFF;
+    private static final int TEXT_DIM   = 0xFF888899;
+    private static final int HOVER      = 0x22FFFFFF;
+    private static final int TRACK_OFF  = 0xFF2A2A33;
+
+    private Category panelCategory = null;
+    private long lastFrame = System.nanoTime();
+    private float openProgress = 0f;
+    private float panelProgress = 0f;
+    private final Map<Module, Float> toggleAnim = new HashMap<>();
+
+    public ClickGUI() {
+        super(Component.literal("Voidwalker"));
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        openProgress = 0f;
+        panelProgress = 0f;
+        lastFrame = System.nanoTime();
+        if (panelCategory == null) panelCategory = Category.COMBAT;
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        g.fill(0, 0, this.width, this.height, 0x80000000);
+
+        long now = System.nanoTime();
+        float dt = Math.min((now - lastFrame) / 1_000_000_000f, 0.1f);
+        lastFrame = now;
+
+        openProgress = approach(openProgress, 1f, dt * 6f);
+
+        int totalW = SIDEBAR_W + GAP + PANEL_W;
+        int x0 = (this.width - totalW) / 2;
+        int y0 = (this.height - SIDEBAR_H) / 2;
+
+        renderSidebar(g, x0, y0, mouseX, mouseY, openProgress);
+
+        if (panelCategory != null) {
+            panelProgress = approach(panelProgress, 1f, dt * 10f);
+            renderPanel(g, x0 + SIDEBAR_W + GAP, y0, mouseX, mouseY, dt,
+                        openProgress * panelProgress);
+        }
+
+        super.render(g, mouseX, mouseY, partial);
+    }
+
+    private void renderSidebar(GuiGraphics g, int x, int y, int mx, int my, float alpha) {
+        g.fill(x, y, x + SIDEBAR_W, y + SIDEBAR_H, withAlpha(BG_SIDEBAR, alpha));
+        g.fill(x, y, x + SIDEBAR_W, y + HEADER_H, withAlpha(BG_HEADER, alpha));
+        g.drawString(this.font, "voidwalker", x + PADDING, y + 7, withAlpha(ACCENT, alpha));
+
+        int rowY = y + HEADER_H + 2;
+        for (Category cat : Category.values()) {
+            boolean hover = isHover(mx, my, x, rowY, SIDEBAR_W, ROW_H);
+            boolean active = cat == panelCategory;
+
+            if (hover)
+                g.fill(x + 2, rowY, x + SIDEBAR_W - 2, rowY + ROW_H, withAlpha(HOVER, alpha));
+            if (active)
+                g.fill(x + 2, rowY + 3, x + 4, rowY + ROW_H - 3, withAlpha(ACCENT, alpha));
+
+            int color = active ? withAlpha(ACCENT, alpha)
+                      : hover  ? withAlpha(TEXT, alpha)
+                      :          withAlpha(TEXT_DIM, alpha);
+            g.drawString(this.font, cat.display, x + PADDING + 4, rowY + 4, color);
+            rowY += ROW_H;
+        }
+    }
+
+    private void renderPanel(GuiGraphics g, int x, int y, int mx, int my, float dt, float alpha) {
+        List<Module> mods = VoidwalkerClient.moduleManager.getByCategory(panelCategory);
+        int panelH = HEADER_H + mods.size() * ROW_H + PADDING;
+
+        g.fill(x, y, x + PANEL_W, y + panelH, withAlpha(BG_PANEL, alpha));
+        g.fill(x, y, x + PANEL_W, y + HEADER_H, withAlpha(BG_HEADER, alpha));
+        g.drawString(this.font, panelCategory.display, x + PADDING, y + 7,
+                     withAlpha(TEXT, alpha));
+
+        int rowY = y + HEADER_H;
+        for (Module m : mods) {
+            boolean hover = isHover(mx, my, x, rowY, PANEL_W, ROW_H);
+            if (hover)
+                g.fill(x, rowY, x + PANEL_W, rowY + ROW_H, withAlpha(HOVER, alpha));
+
+            g.drawString(this.font, m.getName(), x + PADDING, rowY + 4,
+                m.isEnabled() ? withAlpha(TEXT, alpha) : withAlpha(TEXT_DIM, alpha));
+
+            float cur    = toggleAnim.getOrDefault(m, m.isEnabled() ? 1f : 0f);
+            float target = m.isEnabled() ? 1f : 0f;
+            float next   = approach(cur, target, dt * 10f);
+            toggleAnim.put(m, next);
+
+            int tw = 16, th = 8;
+            int tx = x + PANEL_W - tw - PADDING;
+            int ty = rowY + (ROW_H - th) / 2;
+
+            g.fill(tx, ty, tx + tw, ty + th, withAlpha(TRACK_OFF, alpha));
+            int fillW = (int)(tw * next);
+            if (fillW > 0)
+                g.fill(tx, ty, tx + fillW, ty + th, withAlpha(ACCENT, alpha));
+            int knobX = tx + (int)((tw - th) * next);
+            g.fill(knobX, ty, knobX + th, ty + th, withAlpha(TEXT, alpha));
+
+            rowY += ROW_H;
+        }
+    }
+
+    @Override
+    public boolean mouseClicked(double mx, double my, int btn) {
+        int totalW = SIDEBAR_W + GAP + PANEL_W;
+        int x0 = (this.width - totalW) / 2;
+        int y0 = (this.height - SIDEBAR_H) / 2;
+
+        int rowY = y0 + HEADER_H + 2;
+        for (Category cat : Category.values()) {
+            if (isHover((int)mx, (int)my, x0, rowY, SIDEBAR_W, ROW_H)) {
+                if (panelCategory != cat) {
+                    panelCategory = cat;
+                    panelProgress = 0f;
+                }
+                return true;
+            }
+            rowY += ROW_H;
+        }
+
+        if (panelCategory != null) {
+            List<Module> mods = VoidwalkerClient.moduleManager.getByCategory(panelCategory);
+            int px = x0 + SIDEBAR_W + GAP;
+            int py = y0 + HEADER_H;
+            for (Module m : mods) {
+                if (isHover((int)mx, (int)my, px, py, PANEL_W, ROW_H)) {
+                    m.toggle();
+                    return true;
+                }
+                py += ROW_H;
+            }
+        }
+
+        return super.mouseClicked(mx, my, btn);
+    }
+
+    @Override
+    public boolean isPauseScreen() { return false; }
+
+    private static float approach(float cur, float target, float step) {
+        if (cur < target) return Math.min(cur + step, target);
+        return Math.max(cur - step, target);
+    }
+
+    private static boolean isHover(int mx, int my, int x, int y, int w, int h) {
+        return mx >= x && mx <= x + w && my >= y && my <= y + h;
+    }
+
+    private static int withAlpha(int color, float alpha) {
+        int a = (int)(((color >> 24) & 0xFF) * alpha);
+        return (a << 24) | (color & 0x00FFFFFF);
+    }
+}
