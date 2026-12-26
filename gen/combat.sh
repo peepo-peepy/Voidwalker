@@ -157,30 +157,17 @@ import net.minecraft.world.item.Items;
 
 public class AutoTotem extends Module {
     public AutoTotem() { super("AutoTotem", "Keeps a totem in offhand", Category.COMBAT); }
-
-    @Override
-    public void onTick() {
+    @Override public void onTick() {
         if (mc.player == null || mc.gameMode == null) return;
-        ItemStack offhand = mc.player.getOffhandItem();
-        if (offhand.is(Items.TOTEM_OF_UNDYING)) return;
-
+        if (mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) return;
         int foundSlot = -1;
-        for (int i = 0; i < mc.player.getInventory().items.size(); i++) {
-            if (mc.player.getInventory().items.get(i).is(Items.TOTEM_OF_UNDYING)) {
-                foundSlot = i;
-                break;
-            }
+        int size = mc.player.getInventory().getContainerSize();
+        for (int i = 0; i < size; i++) {
+            if (mc.player.getInventory().getItem(i).is(Items.TOTEM_OF_UNDYING)) { foundSlot = i; break; }
         }
         if (foundSlot < 0) return;
-
         int containerSlot = foundSlot < 9 ? foundSlot + 36 : foundSlot;
-        mc.gameMode.handleInventoryMouseClick(
-            mc.player.inventoryMenu.containerId,
-            containerSlot,
-            40,
-            ClickType.SWAP,
-            mc.player
-        );
+        mc.gameMode.handleInventoryMouseClick(mc.player.inventoryMenu.containerId, containerSlot, 40, ClickType.SWAP, mc.player);
     }
     @Override public String getHudInfo() { return "on"; }
 }
@@ -312,19 +299,18 @@ package com.voidwalker.module.modules.combat;
 import com.voidwalker.module.Category;
 import com.voidwalker.module.Module;
 import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
 
 public class AutoArmor extends Module {
     public AutoArmor() { super("AutoArmor", "Equips best armor", Category.COMBAT); }
-
-    @Override
-    public void onTick() {
+    @Override public void onTick() {
         if (mc.player == null || mc.gameMode == null) return;
-        for (int inv = 0; inv < mc.player.getInventory().items.size(); inv++) {
-            ItemStack s = mc.player.getInventory().items.get(inv);
-            if (!(s.getItem() instanceof ArmorItem ai)) continue;
-            int targetSlot = switch (ai.getEquipmentSlot()) {
+        int size = mc.player.getInventory().getContainerSize();
+        for (int inv = 0; inv < size; inv++) {
+            ItemStack stack = mc.player.getInventory().getItem(inv);
+            if (!(stack.getItem() instanceof Equipable equipable)) continue;
+            int targetSlot = switch (equipable.getEquipmentSlot()) {
                 case HEAD -> 5;
                 case CHEST -> 6;
                 case LEGS -> 7;
@@ -332,16 +318,10 @@ public class AutoArmor extends Module {
                 default -> -1;
             };
             if (targetSlot < 0) continue;
-            ItemStack cur = mc.player.getInventory().armor.get(targetSlot - 5);
-            if (cur.isEmpty() || s.getDamageValue() < cur.getDamageValue()) {
+            ItemStack current = mc.player.getInventory().getArmor(targetSlot - 5);
+            if (current.isEmpty() || stack.getDamageValue() < current.getDamageValue()) {
                 int containerSlot = inv < 9 ? inv + 36 : inv;
-                mc.gameMode.handleInventoryMouseClick(
-                    mc.player.inventoryMenu.containerId,
-                    containerSlot,
-                    targetSlot,
-                    ClickType.SWAP,
-                    mc.player
-                );
+                mc.gameMode.handleInventoryMouseClick(mc.player.inventoryMenu.containerId, containerSlot, targetSlot, ClickType.SWAP, mc.player);
                 return;
             }
         }
@@ -355,36 +335,26 @@ package com.voidwalker.module.modules.combat;
 
 import com.voidwalker.module.Category;
 import com.voidwalker.module.Module;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
 
 public class AutoWeapon extends Module {
     public AutoWeapon() { super("AutoWeapon", "Switches to best weapon", Category.COMBAT); }
-
-    @Override
-    public void onTick() {
+    @Override public void onTick() {
         if (mc.player == null || mc.level == null) return;
         boolean targetNear = false;
-        for (Player p : mc.level.players()) {
-            if (p != mc.player && p.isAlive() && p.distanceTo(mc.player) < 5.0) {
-                targetNear = true; break;
-            }
+        for (Player player : mc.level.players()) {
+            if (player != mc.player && player.isAlive() && player.distanceTo(mc.player) < 5.0) { targetNear = true; break; }
         }
         if (!targetNear) return;
-
         int bestSlot = -1;
-        int bestScore = 0;
         for (int i = 0; i < 9; i++) {
-            ItemStack s = mc.player.getInventory().items.get(i);
-            int score = 0;
-            if (s.getItem() instanceof SwordItem sw) score = (int) sw.getDamage();
-            else if (s.getItem() instanceof AxeItem ax) score = (int) ax.getDamage() - 1;
-            if (score > bestScore) { bestScore = score; bestSlot = i; }
+            ItemStack stack = mc.player.getInventory().getItem(i);
+            if (stack.is(ItemTags.SWORDS)) { bestSlot = i; break; }
         }
-        if (bestSlot >= 0 && mc.player.getInventory().selected != bestSlot) {
-            mc.player.getInventory().selected = bestSlot;
+        if (bestSlot >= 0 && mc.player.getInventory().getSelectedSlot() != bestSlot) {
+            mc.player.getInventory().setSelectedSlot(bestSlot);
         }
     }
     @Override public String getHudInfo() { return "melee"; }
@@ -434,29 +404,20 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public class Surround extends Module {
     public Surround() { super("Surround", "Places obsidian ring around player", Category.COMBAT); }
-
-    @Override
-    public void onTick() {
+    @Override public void onTick() {
         if (mc.player == null || mc.level == null || mc.gameMode == null) return;
         BlockPos base = mc.player.blockPosition();
-        BlockPos[] ring = {
-            base.offset(1, 0, 0), base.offset(-1, 0, 0),
-            base.offset(0, 0, 1), base.offset(0, 0, -1)
-        };
+        BlockPos[] ring = {base.offset(1, 0, 0), base.offset(-1, 0, 0), base.offset(0, 0, 1), base.offset(0, 0, -1)};
         int slot = -1;
         for (int i = 0; i < 9; i++) {
-            if (mc.player.getInventory().items.get(i).is(Items.OBSIDIAN)) {
-                slot = i; break;
-            }
+            if (mc.player.getInventory().getItem(i).is(Items.OBSIDIAN)) { slot = i; break; }
         }
         if (slot < 0) return;
-        for (BlockPos p : ring) {
-            if (mc.level.getBlockState(p).isAir()) {
-                mc.player.getInventory().selected = slot;
-                mc.gameMode.useItemOn(mc.player, mc.level,
-                    mc.player.getMainHandItem(),
-                    InteractionHand.MAIN_HAND,
-                    new BlockHitResult(p.getCenter(), Direction.UP, p, false));
+        for (BlockPos pos : ring) {
+            if (mc.level.getBlockState(pos).isAir()) {
+                mc.player.getInventory().setSelectedSlot(slot);
+                mc.gameMode.useItemOn(mc.player, mc.level, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
                 return;
             }
         }
