@@ -54,6 +54,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
@@ -228,7 +229,7 @@ public class ClickGUI extends Screen {
     public boolean isPauseScreen() { return false; }
 
     private static void drawText(GuiGraphics g, String text, int x, int y, int color) {
-        Component styled = Component.literal(text).withStyle(style -> style.withFont(GUI_FONT));
+        Component styled = Component.literal(text).withStyle(style -> style.withFont(new FontDescription.Resource(GUI_FONT)));
         g.drawString(Minecraft.getInstance().font, styled, x, y, color);
     }
 
