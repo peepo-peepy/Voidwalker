@@ -6,13 +6,14 @@ import com.voidwalker.module.Module;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class ClickGUI extends Screen {
+    private static final ResourceLocation GUI_FONT = ResourceLocation.fromNamespaceAndPath("voidwalker", "default");
     private static final int SIDEBAR_W = 100;
     private static final int SIDEBAR_H = 250;
     private static final int PANEL_W   = 200;
@@ -179,10 +180,8 @@ public class ClickGUI extends Screen {
     public boolean isPauseScreen() { return false; }
 
     private static void drawText(GuiGraphics g, String text, int x, int y, int color) {
-        var font = Minecraft.getInstance().font;
-        if (font != null) {
-            g.drawString(font, text, x, y, color);
-        }
+        Component styled = Component.literal(text).withStyle(style -> style.withFont(GUI_FONT));
+        g.drawString(styled, x, y, color);
     }
 
     private static float approach(float cur, float target, float step) {
