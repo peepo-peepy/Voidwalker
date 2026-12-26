@@ -1,13 +1,10 @@
 #!/usr/bin/env bash
-# gui domain — ClickGUI + Hud + font override, sourced by gen/main.sh
+# gui domain — Fabric 1.21.11, sourced by gen/main.sh
 
-echo "  [gui] generating ClickGUI + Hud + font config..."
+echo "  [gui] generating ClickGUI + Hud + font..."
 
 # ─────────────────────────────────────────────────────────
-# Font: replace MC default with sans-serif TTF
-# User must drop a TTF at assets/minecraft/font/inter.ttf once
-# (e.g. Inter-Regular.ttf renamed). Without it MC logs a
-# warning and falls back to the built-in pixel font.
+# Font: bundled in jar → Forge/Fabric loads as resource pack
 # ─────────────────────────────────────────────────────────
 emit src/main/resources/assets/minecraft/font/default.json <<'EOF'
 {
@@ -17,15 +14,39 @@ emit src/main/resources/assets/minecraft/font/default.json <<'EOF'
       "file": "minecraft:inter.ttf",
       "size": 11.0,
       "oversample": 2.0
+    },
+    {
+      "type": "reference",
+      "id": "minecraft:include/unifont"
     }
   ]
 }
 EOF
 
-emit src/main/java/com/voidwalker/gui/ClickGUI.java <<'EOF'
+TTF="src/main/resources/assets/minecraft/font/inter.ttf"
+if [ ! -f "$TTF" ]; then
+    mkdir -p "$(dirname "$TTF")"
+    echo "  [gui] fetching Inter variable TTF..."
+    if curl -fsSL --retry 3 \
+        "https://github.com/google/fonts/raw/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf" \
+        -o "$TTF"; then
+        echo "  [gui] wrote $TTF ($(wc -c < "$TTF") bytes)"
+    else
+        rm -f "$TTF"
+        echo "  [gui] WARN: font fetch failed — vanilla font fallback"
+    fi
+else
+    echo "  [gui] font present: $TTF"
+fi
+
+# ─────────────────────────────────────────────────────────
+# ClickGUI — Vape-style sidebar + panel, 10.9" friendly,
+#            frame-independent animations
+# ─────────────────────────────────────────────────────────
+emit src/client/java/com/voidwalker/gui/ClickGUI.java <<'EOF'
 package com.voidwalker.gui;
 
-import com.voidwalker.Voidwalker;
+import com.voidwalker.VoidwalkerClient;
 import com.voidwalker.module.Category;
 import com.voidwalker.module.Module;
 import net.minecraft.client.gui.GuiGraphics;
@@ -37,7 +58,6 @@ import java.util.List;
 import java.util.Map;
 
 public class ClickGUI extends Screen {
-    // Layout — fits 683x384 (10.9" laptop at 2x GUI scale)
     private static final int SIDEBAR_W = 100;
     private static final int SIDEBAR_H = 250;
     private static final int PANEL_W   = 200;
@@ -46,7 +66,6 @@ public class ClickGUI extends Screen {
     private static final int PADDING   = 6;
     private static final int GAP       = 4;
 
-    // Palette
     private static final int BG_SIDEBAR = 0xEE0E0E12;
     private static final int BG_PANEL   = 0xEE14141A;
     private static final int BG_HEADER  = 0xEE1A1A22;
@@ -77,7 +96,7 @@ public class ClickGUI extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
-        this.renderBackground(g);
+        g.fill(0, 0, this.width, this.height, 0x80000000);
 
         long now = System.nanoTime();
         float dt = Math.min((now - lastFrame) / 1_000_000_000f, 0.1f);
@@ -85,11 +104,9 @@ public class ClickGUI extends Screen {
 
         openProgress = approach(openProgress, 1f, dt * 6f);
 
-        int sw = g.guiWidth();
-        int sh = g.guiHeight();
         int totalW = SIDEBAR_W + GAP + PANEL_W;
-        int x0 = (sw - totalW) / 2;
-        int y0 = (sh - SIDEBAR_H) / 2;
+        int x0 = (this.width - totalW) / 2;
+        int y0 = (this.height - SIDEBAR_H) / 2;
 
         renderSidebar(g, x0, y0, mouseX, mouseY, openProgress);
 
@@ -126,7 +143,7 @@ public class ClickGUI extends Screen {
     }
 
     private void renderPanel(GuiGraphics g, int x, int y, int mx, int my, float dt, float alpha) {
-        List<Module> mods = Voidwalker.moduleManager.getByCategory(panelCategory);
+        List<Module> mods = VoidwalkerClient.moduleManager.getByCategory(panelCategory);
         int panelH = HEADER_H + mods.size() * ROW_H + PADDING;
 
         g.fill(x, y, x + PANEL_W, y + panelH, withAlpha(BG_PANEL, alpha));
@@ -143,7 +160,6 @@ public class ClickGUI extends Screen {
             g.drawString(this.font, m.getName(), x + PADDING, rowY + 4,
                 m.isEnabled() ? withAlpha(TEXT, alpha) : withAlpha(TEXT_DIM, alpha));
 
-            // animated toggle switch
             float cur    = toggleAnim.getOrDefault(m, m.isEnabled() ? 1f : 0f);
             float target = m.isEnabled() ? 1f : 0f;
             float next   = approach(cur, target, dt * 10f);
@@ -166,11 +182,9 @@ public class ClickGUI extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int btn) {
-        int sw = this.width;
-        int sh = this.height;
         int totalW = SIDEBAR_W + GAP + PANEL_W;
-        int x0 = (sw - totalW) / 2;
-        int y0 = (sh - SIDEBAR_H) / 2;
+        int x0 = (this.width - totalW) / 2;
+        int y0 = (this.height - SIDEBAR_H) / 2;
 
         int rowY = y0 + HEADER_H + 2;
         for (Category cat : Category.values()) {
@@ -185,7 +199,7 @@ public class ClickGUI extends Screen {
         }
 
         if (panelCategory != null) {
-            List<Module> mods = Voidwalker.moduleManager.getByCategory(panelCategory);
+            List<Module> mods = VoidwalkerClient.moduleManager.getByCategory(panelCategory);
             int px = x0 + SIDEBAR_W + GAP;
             int py = y0 + HEADER_H;
             for (Module m : mods) {
@@ -219,10 +233,13 @@ public class ClickGUI extends Screen {
 }
 EOF
 
-emit src/main/java/com/voidwalker/gui/Hud.java <<'EOF'
+# ─────────────────────────────────────────────────────────
+# Hud — arraylist, sliding entrance, frame-independent
+# ─────────────────────────────────────────────────────────
+emit src/client/java/com/voidwalker/gui/Hud.java <<'EOF'
 package com.voidwalker.gui;
 
-import com.voidwalker.Voidwalker;
+import com.voidwalker.VoidwalkerClient;
 import com.voidwalker.module.Module;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -242,7 +259,7 @@ public class Hud {
     private final List<Entry> entries = new ArrayList<>();
     private long lastFrame = System.nanoTime();
 
-    public void render(GuiGraphics g, float partialTick) {
+    public void render(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
 
@@ -255,7 +272,7 @@ public class Hud {
         g.drawString(mc.font, "voidwalker", 4, 4, 0xFF00FF88);
 
         List<Module> active = new ArrayList<>();
-        for (Module m : Voidwalker.moduleManager.getModules()) {
+        for (Module m : VoidwalkerClient.moduleManager.getModules()) {
             if (m.isEnabled()) active.add(m);
         }
 
@@ -310,8 +327,4 @@ public class Hud {
 }
 EOF
 
-echo "  [gui] note: sans-serif requires a TTF at"
-echo "  [gui]   src/main/resources/assets/minecraft/font/inter.ttf"
-echo "  [gui]   (e.g. Inter-Regular.ttf renamed)."
-echo "  [gui]   Without it, MC logs a warning and falls back to built-in."
 echo "  [gui] done."
