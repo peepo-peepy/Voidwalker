@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.voidwalker.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "MixinEntity",
+    "MixinMinecraft",
+    "MixinPlayer",
+    "MixinRenderManager"
+  ],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -1,0 +1,10 @@
+{
+  "total": 15,
+  "categories": {
+    "COMBAT": ["AntiBot", "AutoArmor", "AutoClicker", "AutoCrystal", "AutoTotem", "AutoWeapon", "Backtrack", "BowAimbot", "Criticals", "HitBox", "KillAura", "Reach", "Surround", "TriggerBot", "Velocity"],
+    "MOVEMENT": [],
+    "RENDER": [],
+    "PLAYER": [],
+    "MISC": []
+  }
+}
