@@ -18,19 +18,19 @@ jobs:
 
       - name: Clean generated tree
         run: |
-          rm -rf src/main/java/com/voidwalker
-          rm -rf src/client/java/com/voidwalker/module/modules
-          rm -rf src/client/java/com/voidwalker/gui
-          rm -rf src/client/java/com/voidwalker/mixin
-          rm -rf src/client/java/com/voidwalker/util
-          rm -f src/main/resources/mixins.voidwalker.json
+          rm -rf src/main/java
+          rm -rf src/client/java
+          rm -f  src/main/resources/mixins.voidwalker.json
+          rm -f  src/main/resources/fabric.mod.json
+          rm -f  src/main/resources/assets/minecraft/font/default.json
+          # font TTF is preserved: src/main/resources/assets/minecraft/font/inter.ttf
 
       - name: Run generator
         run: bash gen/main.sh
 
       - name: Commit
         run: |
-          git config user.name  "voidwalker-bot"
+          git config user.name "voidwalker-bot"
           git config user.email "voidwalker-bot@users.noreply.github.com"
           git add -A
           if git diff --cached --quiet; then echo "no changes"; else
