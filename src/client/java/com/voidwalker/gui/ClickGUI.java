@@ -3,6 +3,7 @@ package com.voidwalker.gui;
 import com.voidwalker.VoidwalkerClient;
 import com.voidwalker.module.Category;
 import com.voidwalker.module.Module;
+import com.voidwalker.module.modules.combat.Reach;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -21,6 +22,7 @@ public class ClickGUI extends Screen {
     private static final int SIDEBAR_H = 250;
     private static final int PANEL_W   = 200;
     private static final int ROW_H     = 16;
+    private static final int SETTINGS_H = 32;
     private static final int HEADER_H  = 22;
     private static final int PADDING   = 6;
     private static final int GAP       = 4;
@@ -35,6 +37,7 @@ public class ClickGUI extends Screen {
     private static final int TRACK_OFF  = 0xFF2A2A33;
 
     private Category panelCategory = null;
+    private Module expandedModule = null;
     private long lastFrame = System.nanoTime();
     private float openProgress = 0f;
     private float panelProgress = 0f;
@@ -103,7 +106,8 @@ public class ClickGUI extends Screen {
 
     private void renderPanel(GuiGraphics g, int x, int y, int mx, int my, float dt, float alpha) {
         List<Module> mods = VoidwalkerClient.moduleManager.getByCategory(panelCategory);
-        int panelH = HEADER_H + mods.size() * ROW_H + PADDING;
+        int panelH = HEADER_H + mods.size() * ROW_H + PADDING
+            + (expandedModule instanceof Reach ? SETTINGS_H : 0);
 
         g.fill(x, y, x + PANEL_W, y + panelH, withAlpha(BG_PANEL, alpha));
         g.fill(x, y, x + PANEL_W, y + HEADER_H, withAlpha(BG_HEADER, alpha));
@@ -136,17 +140,40 @@ public class ClickGUI extends Screen {
             g.fill(knobX, ty, knobX + th, ty + th, withAlpha(TEXT, alpha));
 
             rowY += ROW_H;
+            if (m == expandedModule && m instanceof Reach reach) {
+                renderReachSettings(g, x, rowY, reach, alpha);
+                rowY += SETTINGS_H;
+            }
         }
     }
 
-    private void handleClick(int mx, int my) {
+    private void renderReachSettings(GuiGraphics g, int x, int y, Reach reach, float alpha) {
+        g.fill(x + 3, y + 1, x + PANEL_W - 3, y + SETTINGS_H - 1,
+            withAlpha(0xFF101018, alpha));
+        drawText(g, "Range", x + 8, y + 5, withAlpha(TEXT_DIM, alpha));
+        drawText(g, String.format(java.util.Locale.ROOT, "%.1f", reach.getRange()),
+            x + PANEL_W - 34, y + 5, withAlpha(ACCENT, alpha));
+
+        int sx = x + 8;
+        int sw = PANEL_W - 16;
+        int sy = y + 21;
+        g.fill(sx, sy, sx + sw, sy + 4, withAlpha(TRACK_OFF, alpha));
+
+        float progress = (float)((reach.getRange() - 3.0) / 5.0);
+        int fill = (int)(sw * progress);
+        g.fill(sx, sy, sx + fill, sy + 4, withAlpha(ACCENT, alpha));
+        int knobX = sx + fill - 3;
+        g.fill(knobX, sy - 2, knobX + 6, sy + 6, withAlpha(TEXT, alpha));
+    }
+
+    private void handleClick(int mx, int my, int button) {
         int totalW = SIDEBAR_W + GAP + PANEL_W;
         int x0 = (this.width - totalW) / 2;
         int y0 = (this.height - SIDEBAR_H) / 2;
 
         int rowY = y0 + HEADER_H + 2;
         for (Category cat : Category.values()) {
-            if (isHover(mx, my, x0, rowY, SIDEBAR_W, ROW_H)) {
+            if (button == 0 && isHover(mx, my, x0, rowY, SIDEBAR_W, ROW_H)) {
                 if (panelCategory != cat) {
                     panelCategory = cat;
                     panelProgress = 0f;
@@ -162,18 +189,37 @@ public class ClickGUI extends Screen {
             int py = y0 + HEADER_H;
             for (Module m : mods) {
                 if (isHover(mx, my, px, py, PANEL_W, ROW_H)) {
-                    m.toggle();
-                    return;
+                    if (button == 1 && m instanceof Reach) {
+                        expandedModule = expandedModule == m ? null : m;
+                        return;
+                    }
+                    if (button == 0) {
+                        m.toggle();
+                        return;
+                    }
                 }
                 py += ROW_H;
+
+                if (m == expandedModule && m instanceof Reach reach) {
+                    int sliderX = px + 8;
+                    int sliderW = PANEL_W - 16;
+                    int sliderY = py + 19;
+                    if (button == 0 && isHover(mx, my, sliderX, sliderY - 3, sliderW, 10)) {
+                        double progress = Math.max(0.0, Math.min(1.0,
+                            (mx - sliderX) / (double)sliderW));
+                        reach.setRange(3.0 + progress * 5.0);
+                        return;
+                    }
+                    py += SETTINGS_H;
+                }
             }
         }
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
-        if (event.button() == 0) {
-            handleClick((int) event.x(), (int) event.y());
+        if (event.button() == 0 || event.button() == 1) {
+            handleClick((int) event.x(), (int) event.y(), event.button());
             return true;
         }
         return super.mouseClicked(event, doubled);
