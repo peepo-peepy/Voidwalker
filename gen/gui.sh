@@ -52,6 +52,8 @@ import com.voidwalker.module.Module;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.Minecraft;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.HashMap;
 import java.util.List;
@@ -77,6 +79,7 @@ public class ClickGUI extends Screen {
 
     private Category panelCategory = null;
     private long lastFrame = System.nanoTime();
+    private boolean leftDown = false;
     private float openProgress = 0f;
     private float panelProgress = 0f;
     private final Map<Module, Float> toggleAnim = new HashMap<>();
@@ -103,6 +106,11 @@ public class ClickGUI extends Screen {
         lastFrame = now;
 
         openProgress = approach(openProgress, 1f, dt * 6f);
+
+        long win = Minecraft.getInstance().getWindow().getWindow();
+        boolean down = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        if (down && !leftDown) handleClick(mouseX, mouseY);
+        leftDown = down;
 
         int totalW = SIDEBAR_W + GAP + PANEL_W;
         int x0 = (this.width - totalW) / 2;
@@ -180,20 +188,19 @@ public class ClickGUI extends Screen {
         }
     }
 
-    @Override
-    public boolean mouseClicked(double mx, double my, int btn) {
+    private void handleClick(int mx, int my) {
         int totalW = SIDEBAR_W + GAP + PANEL_W;
         int x0 = (this.width - totalW) / 2;
         int y0 = (this.height - SIDEBAR_H) / 2;
 
         int rowY = y0 + HEADER_H + 2;
         for (Category cat : Category.values()) {
-            if (isHover((int)mx, (int)my, x0, rowY, SIDEBAR_W, ROW_H)) {
+            if (isHover(mx, my, x0, rowY, SIDEBAR_W, ROW_H)) {
                 if (panelCategory != cat) {
                     panelCategory = cat;
                     panelProgress = 0f;
                 }
-                return true;
+                return;
             }
             rowY += ROW_H;
         }
@@ -203,15 +210,13 @@ public class ClickGUI extends Screen {
             int px = x0 + SIDEBAR_W + GAP;
             int py = y0 + HEADER_H;
             for (Module m : mods) {
-                if (isHover((int)mx, (int)my, px, py, PANEL_W, ROW_H)) {
+                if (isHover(mx, my, px, py, PANEL_W, ROW_H)) {
                     m.toggle();
-                    return true;
+                    return;
                 }
                 py += ROW_H;
             }
         }
-
-        return super.mouseClicked(mx, my, btn);
     }
 
     @Override
