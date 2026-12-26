@@ -41,7 +41,7 @@ public abstract class Module {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getWindow() == null) return;
         boolean down = com.mojang.blaze3d.platform.InputConstants.isKeyDown(
-            mc.getWindow().getWindow(), keybind);
+            mc.getWindow(), keybind);
         if (down && !keyPressed) toggle();
         keyPressed = down;
     }
