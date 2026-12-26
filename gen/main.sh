@@ -138,6 +138,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.KeyMapping;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
 public class VoidwalkerClient implements ClientModInitializer {
@@ -237,7 +238,7 @@ public abstract class Module {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getWindow() == null) return;
         boolean down = com.mojang.blaze3d.platform.InputConstants.isKeyDown(
-            mc.getWindow().getWindow(), keybind);
+            mc.getWindow(), keybind);
         if (down && !keyPressed) toggle();
         keyPressed = down;
     }
