@@ -1,6 +1,5 @@
 package com.voidwalker;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
 import com.voidwalker.gui.ClickGUI;
 import com.voidwalker.gui.Hud;
@@ -14,7 +13,6 @@ import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
 public class VoidwalkerClient implements ClientModInitializer {
-    public static final String MODID = "voidwalker";
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public static ModuleManager moduleManager;
@@ -31,8 +29,8 @@ public class VoidwalkerClient implements ClientModInitializer {
 
         openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.voidwalker.gui",
-            InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_RIGHT_SHIFT
+            GLFW.GLFW_KEY_RIGHT_SHIFT,
+            KeyMapping.Category.MISC
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
