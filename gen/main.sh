@@ -159,8 +159,7 @@ public class VoidwalkerClient implements ClientModInitializer {
         openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.voidwalker.gui",
             InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_RIGHT_SHIFT,
-            "category.voidwalker"
+            GLFW.GLFW_KEY_RIGHT_SHIFT
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
