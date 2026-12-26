@@ -16,8 +16,14 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
 
-      - name: Clean generated module tree
-        run: rm -rf src/main/java/com/voidwalker/module/modules
+      - name: Clean generated tree
+        run: |
+          rm -rf src/main/java/com/voidwalker
+          rm -rf src/client/java/com/voidwalker/module/modules
+          rm -rf src/client/java/com/voidwalker/gui
+          rm -rf src/client/java/com/voidwalker/mixin
+          rm -rf src/client/java/com/voidwalker/util
+          rm -f src/main/resources/mixins.voidwalker.json
 
       - name: Run generator
         run: bash gen/main.sh
