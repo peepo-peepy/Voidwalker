@@ -107,7 +107,7 @@ public class ClickGUI extends Screen {
     private void renderPanel(GuiGraphics g, int x, int y, int mx, int my, float dt, float alpha) {
         List<Module> mods = VoidwalkerClient.moduleManager.getByCategory(panelCategory);
         int panelH = HEADER_H + mods.size() * ROW_H + PADDING
-            + (expandedModule instanceof Reach ? SETTINGS_H : 0);
+            + (mods.contains(expandedModule) && expandedModule instanceof Reach ? SETTINGS_H : 0);
 
         g.fill(x, y, x + PANEL_W, y + panelH, withAlpha(BG_PANEL, alpha));
         g.fill(x, y, x + PANEL_W, y + HEADER_H, withAlpha(BG_HEADER, alpha));
@@ -176,6 +176,7 @@ public class ClickGUI extends Screen {
             if (button == 0 && isHover(mx, my, x0, rowY, SIDEBAR_W, ROW_H)) {
                 if (panelCategory != cat) {
                     panelCategory = cat;
+                    expandedModule = null;
                     panelProgress = 0f;
                 }
                 return;
