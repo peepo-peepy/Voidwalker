@@ -49,8 +49,10 @@ package com.voidwalker.gui;
 import com.voidwalker.VoidwalkerClient;
 import com.voidwalker.module.Category;
 import com.voidwalker.module.Module;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
@@ -214,12 +216,12 @@ public class ClickGUI extends Screen {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button == 0) {
-            handleClick((int) mouseX, (int) mouseY);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+        if (event.button() == 0) {
+            handleClick((int) event.x(), (int) event.y());
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubled);
     }
 
     @Override
@@ -227,7 +229,7 @@ public class ClickGUI extends Screen {
 
     private static void drawText(GuiGraphics g, String text, int x, int y, int color) {
         Component styled = Component.literal(text).withStyle(style -> style.withFont(GUI_FONT));
-        g.drawString(styled, x, y, color);
+        g.drawString(Minecraft.getInstance().font, styled, x, y, color);
     }
 
     private static float approach(float cur, float target, float step) {
