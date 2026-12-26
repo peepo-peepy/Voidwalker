@@ -9,46 +9,61 @@ emit() {
   cat > "$path"; echo "  wrote $path"
 }
 
-echo "generating Voidwalker tree..."
+echo "generating Voidwalker tree (Fabric 1.21.11)..."
 
 # ════════════════════════════════════════════════════════════
-# BUILD FILES
+# BUILD FILES — Fabric Loom 1.17.x, Java 21, MC 1.21.11
 # ════════════════════════════════════════════════════════════
 emit build.gradle <<'EOF'
 plugins {
-    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
-    id 'org.spongepowered.mixin' version '0.7.+'
+    id 'fabric-loom' version '1.17-SNAPSHOT'
+    id 'maven-publish'
 }
-version = '1.0.0'
-group = 'com.voidwalker'
-archivesBaseName = 'voidwalker'
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
-minecraft {
-    mappings channel: 'official', version: '1.20.1'
-    runs {
-        client {
-            workingDirectory project.file('run')
-            property 'forge.logging.markers', 'REGISTRIES'
-            property 'mixin.env.remapRefMap', 'true'
-            property 'mixin.env.refMapRemappingFile', "${buildDir}/createSrgToMcp/output.srg"
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    mavenCentral()
+}
+
+loom {
+    officialMojangMappings()
+    splitEnvironmentSourceSets()
+    mods {
+        "voidwalker" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
         }
     }
 }
-mixin {
-    add sourceSets.main, 'voidwalker.refmap.json'
-    config 'mixins.voidwalker.json'
-}
+
 dependencies {
-    minecraft 'net.minecraftforge:forge:1.20.1-47.2.0'
-    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 }
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
 jar {
-    manifest {
-        attributes([
-            'Specification-Title': 'voidwalker',
-            'MixinConfigs': 'mixins.voidwalker.json',
-            'Implementation-Title': 'Voidwalker'
-        ])
+    from("LICENSE") {
+        rename { "${it}_${project.base.archivesName.get()}" }
     }
 }
 EOF
@@ -56,13 +71,19 @@ EOF
 emit gradle.properties <<'EOF'
 org.gradle.jvmargs=-Xmx3G
 org.gradle.daemon=false
+minecraft_version=1.21.11
+loader_version=0.19.3
+fabric_version=0.141.6+1.21.11
+mod_version=1.0.0
+maven_group=com.voidwalker
+archives_base_name=voidwalker
 EOF
 
 emit settings.gradle <<'EOF'
 pluginManagement {
     repositories {
+        maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
         gradlePluginPortal()
-        maven { url = 'https://maven.minecraftforge.net/' }
     }
 }
 rootProject.name = 'voidwalker'
@@ -74,163 +95,92 @@ run/
 build/
 *.class
 *.log
+.idea/
+*.iml
 EOF
 
-emit src/main/resources/META-INF/mods.toml <<'EOF'
-modLoader="javafml"
-loaderVersion="[47,)"
-license="All Rights Reserved"
-
-[[mods]]
-modId="voidwalker"
-version="1.0.0"
-displayName="Voidwalker"
-description="voidwalker client"
-
-[[dependencies.voidwalker]]
-    modId="forge"
-    mandatory=true
-    versionRange="[47,)"
-    ordering="NONE"
-    side="CLIENT"
-
-[[dependencies.voidwalker]]
-    modId="minecraft"
-    mandatory=true
-    versionRange="[1.20.1,1.20.2)"
-    ordering="NONE"
-    side="CLIENT"
+emit src/main/resources/fabric.mod.json <<'EOF'
+{
+  "schemaVersion": 1,
+  "id": "voidwalker",
+  "version": "${version}",
+  "name": "Voidwalker",
+  "description": "voidwalker client",
+  "authors": [],
+  "license": "All Rights Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.voidwalker.VoidwalkerClient"]
+  },
+  "mixins": ["mixins.voidwalker.json"],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
 EOF
 
 # ════════════════════════════════════════════════════════════
-# CORE JAVA
+# CORE — ClientModInitializer instead of @Mod
 # ════════════════════════════════════════════════════════════
-emit src/main/java/com/voidwalker/Voidwalker.java <<'EOF'
+emit src/client/java/com/voidwalker/VoidwalkerClient.java <<'EOF'
 package com.voidwalker;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
-import com.voidwalker.event.EventBus;
 import com.voidwalker.gui.ClickGUI;
 import com.voidwalker.gui.Hud;
 import com.voidwalker.module.ModuleManager;
-import net.minecraft.client.Minecraft;
-import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
-import net.minecraftforge.client.event.InputEvent;
-import net.minecraftforge.client.event.RenderGuiEvent;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.minecraft.client.KeyMapping;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
-@Mod(Voidwalker.MODID)
-public class Voidwalker {
+public class VoidwalkerClient implements ClientModInitializer {
     public static final String MODID = "voidwalker";
     public static final Logger LOGGER = LogUtils.getLogger();
-    public static Voidwalker INSTANCE;
+
     public static ModuleManager moduleManager;
     public static Hud hud;
     public static ClickGUI clickGUI;
+    public static KeyMapping openGuiKey;
 
-    public Voidwalker() {
-        INSTANCE = this;
-        FMLJavaModLoadingContext.get().getModEventBus().addListener(this::onClientSetup);
-        MinecraftForge.EVENT_BUS.register(this);
-    }
-
-    private void onClientSetup(FMLClientSetupEvent e) {
+    @Override
+    public void onInitializeClient() {
         moduleManager = new ModuleManager();
         hud = new Hud();
         clickGUI = new ClickGUI();
         moduleManager.init();
+
+        openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+            "key.voidwalker.gui",
+            InputConstants.Type.KEYSYM,
+            GLFW.GLFW_KEY_RIGHT_SHIFT,
+            "category.voidwalker"
+        ));
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (openGuiKey.consumeClick()) {
+                if (client.screen == null) client.setScreen(clickGUI);
+            }
+            moduleManager.tick();
+        });
+
+        HudRenderCallback.EVENT.register((graphics, deltaTracker) -> {
+            if (hud != null) hud.render(graphics);
+        });
+
         LOGGER.info("Voidwalker loaded — {} modules", moduleManager.getModules().size());
     }
-
-    @SubscribeEvent
-    public void onTick(TickEvent.ClientTickEvent e) {
-        if (e.phase != TickEvent.Phase.END) return;
-        EventBus.post(new com.voidwalker.event.TickEvent());
-    }
-
-    @SubscribeEvent
-    public void onRenderGui(RenderGuiEvent.Post e) {
-        if (hud != null) hud.render(e.getGuiGraphics(), e.getPartialTick());
-    }
-
-    @SubscribeEvent
-    public void onKey(InputEvent.Key e) {
-        if (e.getAction() != GLFW.GLFW_PRESS) return;
-        if (e.getKey() == GLFW.GLFW_KEY_RIGHT_SHIFT) {
-            Minecraft.getInstance().setScreen(clickGUI);
-        }
-        EventBus.post(new com.voidwalker.event.KeyEvent(e.getKey()));
-    }
-
-    @SubscribeEvent
-    public void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
-        if (moduleManager != null) moduleManager.disableAll();
-    }
 }
 EOF
 
-emit src/main/java/com/voidwalker/event/EventBus.java <<'EOF'
-package com.voidwalker.event;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.Consumer;
-
-public class EventBus {
-    private static final List<Consumer<Object>> handlers = new ArrayList<>();
-
-    @SuppressWarnings("unchecked")
-    public static <T> void subscribe(Consumer<T> handler) {
-        handlers.add((Consumer<Object>) handler);
-    }
-
-    public static void post(Object event) {
-        for (Consumer<Object> h : handlers) {
-            try { h.accept(event); } catch (Exception ignored) {}
-        }
-    }
-}
-EOF
-
-emit src/main/java/com/voidwalker/event/TickEvent.java <<'EOF'
-package com.voidwalker.event;
-public class TickEvent {}
-EOF
-
-emit src/main/java/com/voidwalker/event/KeyEvent.java <<'EOF'
-package com.voidwalker.event;
-public class KeyEvent {
-    public final int key;
-    public KeyEvent(int k) { this.key = k; }
-}
-EOF
-
-emit src/main/java/com/voidwalker/event/PacketEvent.java <<'EOF'
-package com.voidwalker.event;
-import net.minecraft.network.protocol.Packet;
-public class PacketEvent {
-    public final Packet<?> packet;
-    public boolean cancelled;
-    public PacketEvent(Packet<?> p) { this.packet = p; }
-}
-EOF
-
-emit src/main/java/com/voidwalker/event/Render3DEvent.java <<'EOF'
-package com.voidwalker.event;
-public class Render3DEvent {
-    public final float partialTick;
-    public Render3DEvent(float pt) { this.partialTick = pt; }
-}
-EOF
-
-emit src/main/java/com/voidwalker/module/Category.java <<'EOF'
+emit src/client/java/com/voidwalker/module/Category.java <<'EOF'
 package com.voidwalker.module;
 
 public enum Category {
@@ -245,10 +195,11 @@ public enum Category {
 }
 EOF
 
-emit src/main/java/com/voidwalker/module/Module.java <<'EOF'
+emit src/client/java/com/voidwalker/module/Module.java <<'EOF'
 package com.voidwalker.module;
 
 import net.minecraft.client.Minecraft;
+import org.lwjgl.glfw.GLFW;
 
 public abstract class Module {
     protected final Minecraft mc = Minecraft.getInstance();
@@ -257,6 +208,7 @@ public abstract class Module {
     private final Category category;
     private int keybind = 0;
     private boolean enabled;
+    private boolean keyPressed;
 
     public Module(String name, String description, Category category) {
         this.name = name;
@@ -282,17 +234,25 @@ public abstract class Module {
         if (enabled) onEnable(); else onDisable();
     }
 
+    public void checkKeybind() {
+        if (keybind == 0) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.getWindow() == null) return;
+        boolean down = GLFW.glfwGetKey(mc.getWindow().getWindow(), keybind) == GLFW.GLFW_PRESS;
+        if (down && !keyPressed) toggle();
+        keyPressed = down;
+    }
+
     protected void onEnable() {}
     protected void onDisable() {}
     public void onTick() {}
     public void onRender2D(int width, int height) {}
     public void onRender3D(float partialTick) {}
-    public void onKey(int key) {}
     public String getHudInfo() { return ""; }
 }
 EOF
 
-emit src/main/java/com/voidwalker/util/RenderUtil.java <<'EOF'
+emit src/client/java/com/voidwalker/util/RenderUtil.java <<'EOF'
 package com.voidwalker.util;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -337,7 +297,7 @@ public class RenderUtil {
 }
 EOF
 
-emit src/main/java/com/voidwalker/util/RotationUtil.java <<'EOF'
+emit src/client/java/com/voidwalker/util/RotationUtil.java <<'EOF'
 package com.voidwalker.util;
 
 import net.minecraft.world.entity.Entity;
@@ -368,51 +328,60 @@ public class RotationUtil {
 }
 EOF
 
-emit src/main/java/com/voidwalker/mixin/MixinMinecraft.java <<'EOF'
+# ════════════════════════════════════════════════════════════
+# MIXINS — client-side
+# ════════════════════════════════════════════════════════════
+emit src/client/java/com/voidwalker/mixin/MixinMinecraft.java <<'EOF'
 package com.voidwalker.mixin;
 
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+@Environment(EnvType.CLIENT)
 @Mixin(Minecraft.class)
 public class MixinMinecraft {
-    @Inject(method = "tick", at = @At("HEAD"))
-    private void onTick(CallbackInfo ci) {
-    }
 }
 EOF
 
-emit src/main/java/com/voidwalker/mixin/MixinPlayer.java <<'EOF'
+emit src/client/java/com/voidwalker/mixin/MixinPlayer.java <<'EOF'
 package com.voidwalker.mixin;
 
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 
+@Environment(EnvType.CLIENT)
 @Mixin(Player.class)
 public class MixinPlayer {
 }
 EOF
 
-emit src/main/java/com/voidwalker/mixin/MixinEntity.java <<'EOF'
+emit src/client/java/com/voidwalker/mixin/MixinEntity.java <<'EOF'
 package com.voidwalker.mixin;
 
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 
+@Environment(EnvType.CLIENT)
 @Mixin(Entity.class)
 public class MixinEntity {
 }
 EOF
 
-emit src/main/java/com/voidwalker/mixin/MixinRenderManager.java <<'EOF'
+emit src/client/java/com/voidwalker/mixin/MixinRenderManager.java <<'EOF'
 package com.voidwalker.mixin;
 
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import org.spongepowered.asm.mixin.Mixin;
 
+@Environment(EnvType.CLIENT)
 @Mixin(EntityRenderDispatcher.class)
 public class MixinRenderManager {
 }
@@ -425,13 +394,13 @@ source gen/combat.sh
 source gen/gui.sh
 
 # ════════════════════════════════════════════════════════════
-# SCAN + REGENERATE ModuleManager / mixins json / manifest
+# SCAN — ModuleManager + mixin config + manifest
 # ════════════════════════════════════════════════════════════
 echo "  [scan] building ModuleManager, mixin config, manifest..."
 
-MOD_DIR="src/main/java/com/voidwalker/module/modules"
-MIXIN_DIR="src/main/java/com/voidwalker/mixin"
-MOD_MANAGER="src/main/java/com/voidwalker/module/ModuleManager.java"
+MOD_DIR="src/client/java/com/voidwalker/module/modules"
+MIXIN_DIR="src/client/java/com/voidwalker/mixin"
+MOD_MANAGER="src/client/java/com/voidwalker/module/ModuleManager.java"
 MIXIN_JSON="src/main/resources/mixins.voidwalker.json"
 MANIFEST="modules.json"
 
@@ -454,7 +423,6 @@ echo "  [scan] $TOTAL module(s)"
 cat <<'HEADER'
 package com.voidwalker.module;
 
-import com.voidwalker.event.EventBus;
 import com.voidwalker.module.modules.combat.*;
 import com.voidwalker.module.modules.movement.*;
 import com.voidwalker.module.modules.player.*;
@@ -480,12 +448,13 @@ for cat in "${CAT_ORDER[@]}"; do
 done
 
 cat <<'BODY'
-        EventBus.subscribe((com.voidwalker.event.TickEvent e) -> {
-            for (Module m : modules) if (m.isEnabled()) m.onTick();
-        });
-        EventBus.subscribe((com.voidwalker.event.KeyEvent e) -> {
-            for (Module m : modules) if (m.getKeybind() == e.key && e.key != 0) m.toggle();
-        });
+    }
+
+    public void tick() {
+        for (Module m : modules) {
+            m.checkKeybind();
+            if (m.isEnabled()) m.onTick();
+        }
     }
 
     private void add(Module m) { modules.add(m); }
@@ -523,8 +492,7 @@ cat <<'MHEAD'
   "required": true,
   "minVersion": "0.8",
   "package": "com.voidwalker.mixin",
-  "compatibilityLevel": "JAVA_17",
-  "refmap": "voidwalker.refmap.json",
+  "compatibilityLevel": "JAVA_21",
   "client": [
 MHEAD
 count=${#MIXINS[@]}
