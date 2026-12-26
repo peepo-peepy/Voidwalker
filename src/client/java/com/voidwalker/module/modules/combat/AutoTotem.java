@@ -8,30 +8,17 @@ import net.minecraft.world.item.Items;
 
 public class AutoTotem extends Module {
     public AutoTotem() { super("AutoTotem", "Keeps a totem in offhand", Category.COMBAT); }
-
-    @Override
-    public void onTick() {
+    @Override public void onTick() {
         if (mc.player == null || mc.gameMode == null) return;
-        ItemStack offhand = mc.player.getOffhandItem();
-        if (offhand.is(Items.TOTEM_OF_UNDYING)) return;
-
+        if (mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING)) return;
         int foundSlot = -1;
-        for (int i = 0; i < mc.player.getInventory().items.size(); i++) {
-            if (mc.player.getInventory().items.get(i).is(Items.TOTEM_OF_UNDYING)) {
-                foundSlot = i;
-                break;
-            }
+        int size = mc.player.getInventory().getContainerSize();
+        for (int i = 0; i < size; i++) {
+            if (mc.player.getInventory().getItem(i).is(Items.TOTEM_OF_UNDYING)) { foundSlot = i; break; }
         }
         if (foundSlot < 0) return;
-
         int containerSlot = foundSlot < 9 ? foundSlot + 36 : foundSlot;
-        mc.gameMode.handleInventoryMouseClick(
-            mc.player.inventoryMenu.containerId,
-            containerSlot,
-            40,
-            ClickType.SWAP,
-            mc.player
-        );
+        mc.gameMode.handleInventoryMouseClick(mc.player.inventoryMenu.containerId, containerSlot, 40, ClickType.SWAP, mc.player);
     }
     @Override public String getHudInfo() { return "on"; }
 }

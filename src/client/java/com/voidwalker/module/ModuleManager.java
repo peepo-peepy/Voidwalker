@@ -1,11 +1,6 @@
 package com.voidwalker.module;
 
 import com.voidwalker.module.modules.combat.*;
-import com.voidwalker.module.modules.movement.*;
-import com.voidwalker.module.modules.player.*;
-import com.voidwalker.module.modules.render.*;
-import com.voidwalker.module.modules.misc.*;
-
 import java.util.ArrayList;
 import java.util.List;
 

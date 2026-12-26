@@ -10,29 +10,20 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public class Surround extends Module {
     public Surround() { super("Surround", "Places obsidian ring around player", Category.COMBAT); }
-
-    @Override
-    public void onTick() {
+    @Override public void onTick() {
         if (mc.player == null || mc.level == null || mc.gameMode == null) return;
         BlockPos base = mc.player.blockPosition();
-        BlockPos[] ring = {
-            base.offset(1, 0, 0), base.offset(-1, 0, 0),
-            base.offset(0, 0, 1), base.offset(0, 0, -1)
-        };
+        BlockPos[] ring = {base.offset(1, 0, 0), base.offset(-1, 0, 0), base.offset(0, 0, 1), base.offset(0, 0, -1)};
         int slot = -1;
         for (int i = 0; i < 9; i++) {
-            if (mc.player.getInventory().items.get(i).is(Items.OBSIDIAN)) {
-                slot = i; break;
-            }
+            if (mc.player.getInventory().getItem(i).is(Items.OBSIDIAN)) { slot = i; break; }
         }
         if (slot < 0) return;
-        for (BlockPos p : ring) {
-            if (mc.level.getBlockState(p).isAir()) {
-                mc.player.getInventory().selected = slot;
-                mc.gameMode.useItemOn(mc.player, mc.level,
-                    mc.player.getMainHandItem(),
-                    InteractionHand.MAIN_HAND,
-                    new BlockHitResult(p.getCenter(), Direction.UP, p, false));
+        for (BlockPos pos : ring) {
+            if (mc.level.getBlockState(pos).isAir()) {
+                mc.player.getInventory().setSelectedSlot(slot);
+                mc.gameMode.useItemOn(mc.player, mc.level, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(pos.getCenter(), Direction.UP, pos, false));
                 return;
             }
         }

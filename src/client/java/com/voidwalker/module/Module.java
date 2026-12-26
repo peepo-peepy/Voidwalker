@@ -40,11 +40,11 @@ public abstract class Module {
         if (keybind == 0) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.getWindow() == null) return;
-        boolean down = GLFW.glfwGetKey(mc.getWindow().getWindow(), keybind) == GLFW.GLFW_PRESS;
+        boolean down = com.mojang.blaze3d.platform.InputConstants.isKeyDown(
+            mc.getWindow().getWindow(), keybind);
         if (down && !keyPressed) toggle();
         keyPressed = down;
     }
-
     protected void onEnable() {}
     protected void onDisable() {}
     public void onTick() {}
