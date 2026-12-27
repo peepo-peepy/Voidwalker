@@ -13,7 +13,12 @@ import java.util.UUID;
 
 public class Backtrack extends Module {
     private final Map<UUID, Deque<Vec3>> history = new HashMap<>();
-    private static final int MAX_TICKS = 12;
+    private int maxTicks = 12;
+    public int getMaxTicks() { return maxTicks; }
+    public void setMaxTicks(double value) { maxTicks = (int)Math.round(Math.max(1, Math.min(40, value))); }
+    @Override public java.util.List<NumberSetting> getSettings() {
+        return java.util.List.of(new NumberSetting("History ticks", 1, 40, 1, () -> maxTicks, this::setMaxTicks));
+    }
 
     public Backtrack() { super("Backtrack", "Position history for lag shots", Category.COMBAT); }
 
@@ -24,7 +29,7 @@ public class Backtrack extends Module {
             if (p == mc.player) continue;
             Deque<Vec3> q = history.computeIfAbsent(p.getUUID(), k -> new ArrayDeque<>());
             q.addLast(p.position());
-            while (q.size() > MAX_TICKS) q.removeFirst();
+            while (q.size() > maxTicks) q.removeFirst();
         }
     }
 
@@ -33,5 +38,5 @@ public class Backtrack extends Module {
         if (q == null || q.isEmpty()) return p.position();
         return q.peekFirst();
     }
-    @Override public String getHudInfo() { return "" + MAX_TICKS; }
+    @Override public String getHudInfo() { return "" + maxTicks; }
 }
