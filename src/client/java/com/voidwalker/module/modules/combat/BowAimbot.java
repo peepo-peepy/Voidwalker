@@ -6,6 +6,13 @@ import com.voidwalker.util.RotationUtil;
 import net.minecraft.world.entity.player.Player;
 
 public class BowAimbot extends Module {
+    private double range = 40.0;
+    public double getRange() { return range; }
+    public void setRange(double value) { range = Math.max(5.0, Math.min(64.0, value)); }
+    @Override public java.util.List<NumberSetting> getSettings() {
+        return java.util.List.of(new NumberSetting("Target range", 5, 64, 1, () -> range, this::setRange));
+    }
+
     public BowAimbot() { super("BowAimbot", "Aims bow at nearest target", Category.COMBAT); }
 
     @Override
@@ -18,12 +25,12 @@ public class BowAimbot extends Module {
         for (Player p : mc.level.players()) {
             if (p == mc.player || !p.isAlive()) continue;
             double d = p.distanceTo(mc.player);
-            if (d < bestDist && d < 40.0) { bestDist = d; best = p; }
+            if (d < bestDist && d < range) { bestDist = d; best = p; }
         }
         if (best == null) return;
         float[] a = RotationUtil.toEntity(mc.player, best);
         mc.player.setYRot(a[0]);
         mc.player.setXRot(a[1]);
     }
-    @Override public String getHudInfo() { return "40"; }
+    @Override public String getHudInfo() { return String.format(java.util.Locale.ROOT, "%.0f", range); }
 }
