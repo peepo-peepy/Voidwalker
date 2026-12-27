@@ -6,12 +6,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
 public class KillAura extends Module {
+    private double range = 4.5;
+    public double getRange() { return range; }
+    public void setRange(double value) { range = Math.max(2.0, Math.min(6.0, value)); }
+    @Override public java.util.List<NumberSetting> getSettings() {
+        return java.util.List.of(new NumberSetting("Range", 2, 6, 0.5, () -> range, this::setRange));
+    }
     public KillAura() { super("KillAura", "Attacks nearby players", Category.COMBAT); }
 
     @Override
     public void onTick() {
         if (mc.player == null || mc.level == null) return;
-        double range = 4.5;
         AABB box = mc.player.getBoundingBox().inflate(range);
         for (Player p : mc.level.players()) {
             if (p == mc.player || !p.isAlive()) continue;
@@ -21,5 +26,5 @@ public class KillAura extends Module {
             }
         }
     }
-    @Override public String getHudInfo() { return "4.5"; }
+    @Override public String getHudInfo() { return String.format(java.util.Locale.ROOT, "%.1f", range); }
 }
