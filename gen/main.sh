@@ -12,25 +12,17 @@ emit() {
 echo "generating Voidwalker tree (Fabric 1.21.11)..."
 
 # ════════════════════════════════════════════════════════════
-# BUILD FILES — Fabric Loom 1.17.x, Java 21, MC 1.21.11
+# BUILD FILES
 # ════════════════════════════════════════════════════════════
 emit build.gradle <<'EOF'
 plugins {
     id 'fabric-loom' version '1.17-SNAPSHOT'
     id 'maven-publish'
 }
-
 version = project.mod_version
 group = project.maven_group
-
-base {
-    archivesName = project.archives_base_name
-}
-
-repositories {
-    mavenCentral()
-}
-
+base { archivesName = project.archives_base_name }
+repositories { mavenCentral() }
 loom {
     splitEnvironmentSourceSets()
     mods {
@@ -40,31 +32,23 @@ loom {
         }
     }
 }
-
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 }
-
 java {
     withSourcesJar()
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
-
 processResources {
     inputs.property "version", project.version
-    filesMatching("fabric.mod.json") {
-        expand "version": project.version
-    }
+    filesMatching("fabric.mod.json") { expand "version": project.version }
 }
-
 jar {
-    from("LICENSE") {
-        rename { "${it}_${project.base.archivesName.get()}" }
-    }
+    from("LICENSE") { rename { "${it}_${project.base.archivesName.get()}" } }
 }
 EOF
 
@@ -123,7 +107,7 @@ emit src/main/resources/fabric.mod.json <<'EOF'
 EOF
 
 # ════════════════════════════════════════════════════════════
-# CORE — ClientModInitializer instead of @Mod
+# CORE
 # ════════════════════════════════════════════════════════════
 emit src/client/java/com/voidwalker/VoidwalkerClient.java <<'EOF'
 package com.voidwalker;
@@ -159,6 +143,7 @@ public class VoidwalkerClient implements ClientModInitializer {
 
         openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.voidwalker.gui",
+            InputConstants.Type.KEYSYM,
             GLFW.GLFW_KEY_RIGHT_SHIFT,
             KeyMapping.Category.MISC
         ));
@@ -194,14 +179,21 @@ public enum Category {
 }
 EOF
 
+# ─────────────────────────────────────────────────────────
+# Module base — NumberSetting + BoolSetting + ModeSetting
+# ─────────────────────────────────────────────────────────
 emit src/client/java/com/voidwalker/module/Module.java <<'EOF'
 package com.voidwalker.module;
 
 import net.minecraft.client.Minecraft;
-import org.lwjgl.glfw.GLFW;
+
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 
 public abstract class Module {
     protected final Minecraft mc = Minecraft.getInstance();
@@ -240,22 +232,26 @@ public abstract class Module {
         if (keybind == 0) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.getWindow() == null) return;
-        boolean down = com.mojang.blaze3d.platform.InputConstants.isKeyDown(
-            mc.getWindow(), keybind);
+        boolean down = com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(), keybind);
         if (down && !keyPressed) toggle();
         keyPressed = down;
     }
+
     protected void onEnable() {}
     protected void onDisable() {}
     public void onTick() {}
     public void onRender2D(int width, int height) {}
     public void onRender3D(float partialTick) {}
     public String getHudInfo() { return ""; }
+    public List<Setting> getSettings() { return List.of(); }
 
-    public List<NumberSetting> getSettings() { return List.of(); }
-
-    public static final class NumberSetting {
+    public abstract static class Setting {
         private final String name;
+        protected Setting(String name) { this.name = name; }
+        public String getName() { return name; }
+    }
+
+    public static final class NumberSetting extends Setting {
         private final double min;
         private final double max;
         private final double step;
@@ -264,7 +260,7 @@ public abstract class Module {
 
         public NumberSetting(String name, double min, double max, double step,
                              DoubleSupplier getter, DoubleConsumer setter) {
-            this.name = name;
+            super(name);
             this.min = min;
             this.max = max;
             this.step = step;
@@ -272,7 +268,6 @@ public abstract class Module {
             this.setter = setter;
         }
 
-        public String getName() { return name; }
         public double getMin() { return min; }
         public double getMax() { return max; }
         public double getStep() { return step; }
@@ -284,15 +279,103 @@ public abstract class Module {
             setter.accept(Math.max(min, Math.min(max, stepped)));
         }
     }
-}
 
+    public static final class BoolSetting extends Setting {
+        private final BooleanSupplier getter;
+        private final Consumer<Boolean> setter;
+
+        public BoolSetting(String name, BooleanSupplier getter, Consumer<Boolean> setter) {
+            super(name);
+            this.getter = getter;
+            this.setter = setter;
+        }
+
+        public boolean getValue() { return getter.getAsBoolean(); }
+        public void setValue(boolean value) { setter.accept(value); }
+        public void toggle() { setter.accept(!getter.getAsBoolean()); }
+    }
+
+    public static final class ModeSetting extends Setting {
+        private final List<String> modes;
+        private final IntSupplier getter;
+        private final IntConsumer setter;
+
+        public ModeSetting(String name, List<String> modes, IntSupplier getter, IntConsumer setter) {
+            super(name);
+            this.modes = modes;
+            this.getter = getter;
+            this.setter = setter;
+        }
+
+        public int getIndex() { return Math.max(0, Math.min(modes.size() - 1, getter.getAsInt())); }
+        public String getMode() { return modes.get(getIndex()); }
+        public void cycle() { setter.accept((getIndex() + 1) % modes.size()); }
+        public void setIndex(int index) { setter.accept(Math.floorMod(index, modes.size())); }
+        public List<String> getModes() { return modes; }
+    }
+}
 EOF
 
+# ─────────────────────────────────────────────────────────
+# SilentRotations — spoofed yaw/pitch for the outgoing packet only
+# ─────────────────────────────────────────────────────────
+emit src/client/java/com/voidwalker/util/SilentRotations.java <<'EOF'
+package com.voidwalker.util;
+
+public final class SilentRotations {
+    private static float yaw = Float.NaN;
+    private static float pitch = Float.NaN;
+    private static float savedYaw;
+    private static float savedPitch;
+    private static boolean saved;
+
+    private SilentRotations() {}
+
+    public static void set(float y, float p) {
+        yaw = y;
+        pitch = p;
+    }
+
+    public static void clear() {
+        yaw = Float.NaN;
+        pitch = Float.NaN;
+    }
+
+    public static boolean isSet() {
+        return !Float.isNaN(yaw) && !Float.isNaN(pitch);
+    }
+
+    public static float getYaw() { return yaw; }
+    public static float getPitch() { return pitch; }
+
+    public static void save(float y, float p) {
+        savedYaw = y;
+        savedPitch = p;
+        saved = true;
+    }
+
+    public static float[] restore() {
+        saved = false;
+        return new float[]{ savedYaw, savedPitch };
+    }
+
+    public static boolean hasSaved() { return saved; }
+}
+EOF
+
+# ─────────────────────────────────────────────────────────
+# RotationUtil — angles, LOS raytrace, smoothing, jitter
+# ─────────────────────────────────────────────────────────
 emit src/client/java/com/voidwalker/util/RotationUtil.java <<'EOF'
 package com.voidwalker.util;
 
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+
+import java.util.Random;
 
 public class RotationUtil {
     public static float[] calcAngles(Vec3 from, Vec3 to) {
@@ -311,16 +394,47 @@ public class RotationUtil {
         return calcAngles(eye, tpos);
     }
 
+    public static float[] toPoint(Entity viewer, Vec3 point) {
+        return calcAngles(viewer.getEyePosition(), point);
+    }
+
     public static void snapTo(Entity viewer, Entity target) {
         float[] a = toEntity(viewer, target);
         viewer.setYRot(a[0]);
         viewer.setXRot(a[1]);
     }
+
+    public static boolean hasLineOfSight(Entity viewer, Vec3 target) {
+        Vec3 eye = viewer.getEyePosition();
+        BlockHitResult hit = viewer.level().clip(new ClipContext(
+            eye, target, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, viewer));
+        return hit.getType() == HitResult.Type.MISS;
+    }
+
+    public static float wrapDegrees(float angle) {
+        angle %= 360.0f;
+        if (angle >= 180.0f) angle -= 360.0f;
+        if (angle < -180.0f) angle += 360.0f;
+        return angle;
+    }
+
+    public static float[] stepToward(float[] current, float[] target, float speed) {
+        float yawDelta = wrapDegrees(target[0] - current[0]);
+        float pitchDelta = target[1] - current[1];
+        float yaw = wrapDegrees(current[0] + yawDelta * speed);
+        float pitch = current[1] + pitchDelta * speed;
+        pitch = Math.max(-90.0f, Math.min(90.0f, pitch));
+        return new float[]{ yaw, pitch };
+    }
+
+    public static float jitter(Random random, float amount) {
+        return (random.nextFloat() * 2.0f - 1.0f) * amount;
+    }
 }
 EOF
 
 # ════════════════════════════════════════════════════════════
-# MIXINS — client-side
+# MIXINS
 # ════════════════════════════════════════════════════════════
 emit src/client/java/com/voidwalker/mixin/MixinMinecraft.java <<'EOF'
 package com.voidwalker.mixin;
@@ -350,17 +464,76 @@ public class MixinPlayer {
 }
 EOF
 
+# ─────────────────────────────────────────────────────────
+# MixinEntity — HitBox expansion, client-side only
+# ─────────────────────────────────────────────────────────
 emit src/client/java/com/voidwalker/mixin/MixinEntity.java <<'EOF'
 package com.voidwalker.mixin;
 
+import com.voidwalker.module.modules.combat.HitBox;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Environment(EnvType.CLIENT)
 @Mixin(Entity.class)
 public class MixinEntity {
+    @Inject(method = "getBoundingBox", at = @At("RETURN"), cancellable = true)
+    private void voidwalker$expandHitbox(CallbackInfoReturnable<AABB> cir) {
+        Entity self = (Entity) (Object) this;
+        if (self instanceof LocalPlayer) return;
+        if (!(self instanceof Player)) return;
+        float expansion = HitBox.expansion;
+        if (expansion <= 0.0f) return;
+        cir.setReturnValue(cir.getReturnValue().inflate(expansion));
+    }
+}
+EOF
+
+# ─────────────────────────────────────────────────────────
+# MixinLocalPlayer — swaps yaw/pitch for the duration of
+# sendPosition only, so exactly one packet per tick carries
+# the spoofed rotation while the camera stays untouched.
+# ─────────────────────────────────────────────────────────
+emit src/client/java/com/voidwalker/mixin/MixinLocalPlayer.java <<'EOF'
+package com.voidwalker.mixin;
+
+import com.voidwalker.util.SilentRotations;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.player.LocalPlayer;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Environment(EnvType.CLIENT)
+@Mixin(LocalPlayer.class)
+public class MixinLocalPlayer {
+    @Inject(method = "sendPosition", at = @At("HEAD"))
+    private void voidwalker$onSendPositionHead(CallbackInfo ci) {
+        if (!SilentRotations.isSet()) return;
+        LocalPlayer self = (LocalPlayer) (Object) this;
+        SilentRotations.save(self.getYRot(), self.getXRot());
+        self.setYRot(SilentRotations.getYaw());
+        self.setXRot(SilentRotations.getPitch());
+    }
+
+    @Inject(method = "sendPosition", at = @At("RETURN"))
+    private void voidwalker$onSendPositionReturn(CallbackInfo ci) {
+        if (!SilentRotations.hasSaved()) return;
+        LocalPlayer self = (LocalPlayer) (Object) this;
+        float[] saved = SilentRotations.restore();
+        self.setYRot(saved[0]);
+        self.setXRot(saved[1]);
+    }
 }
 EOF
 
@@ -413,13 +586,11 @@ echo "  [scan] $TOTAL module(s)"
 {
 echo "package com.voidwalker.module;"
 echo
-
 for cat in "${CAT_ORDER[@]}"; do
     mods="${BY_CAT[$cat]:-}"
     [ -n "$mods" ] || continue
     echo "import com.voidwalker.module.modules.${cat,,}.*;"
 done
-
 cat <<'HEADER'
 import java.util.ArrayList;
 import java.util.List;
@@ -429,6 +600,7 @@ public class ModuleManager {
 
     public void init() {
 HEADER
+
 for cat in "${CAT_ORDER[@]}"; do
     mods="${BY_CAT[$cat]:-}"
     [ -n "$mods" ] || continue
@@ -442,6 +614,7 @@ cat <<'BODY'
     }
 
     public void tick() {
+        com.voidwalker.util.SilentRotations.clear();
         for (Module m : modules) {
             m.checkKeybind();
             if (m.isEnabled()) m.onTick();
