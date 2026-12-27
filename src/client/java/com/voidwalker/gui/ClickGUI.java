@@ -216,10 +216,10 @@ public class ClickGUI extends Screen {
                 if (m == expandedModule && !m.getSettings().isEmpty()) {
                     int settingIndex = 0;
                     for (NumberSetting setting : m.getSettings()) {
-                        int rowY = py + settingIndex * SETTING_ROW_H;
+                        int settingY = py + settingIndex * SETTING_ROW_H;
                         int sliderX = px + 8;
                         int sliderW = PANEL_W - 16;
-                        int sliderY = rowY + 21;
+                        int sliderY = settingY + 21;
                         if (button == 0 && isHover(mx, my, sliderX, sliderY - 3, sliderW, 10)) {
                             double progress = Math.max(0.0, Math.min(1.0,
                                 (mx - sliderX) / (double)sliderW));
