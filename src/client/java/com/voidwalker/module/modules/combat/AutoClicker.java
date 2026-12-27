@@ -31,3 +31,4 @@ public class AutoClicker extends Module {
     }
     @Override public String getHudInfo() { return cps + "cps"; }
 }
+

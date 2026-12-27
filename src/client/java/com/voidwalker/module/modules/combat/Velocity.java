@@ -25,3 +25,4 @@ public class Velocity extends Module {
     }
     @Override public String getHudInfo() { return String.format(java.util.Locale.ROOT, "%.0f%%", 100.0 - horizontalPercent); }
 }
+

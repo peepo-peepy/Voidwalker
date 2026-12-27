@@ -80,3 +80,4 @@ public class Reach extends Module {
         return String.format(Locale.ROOT, "%.1f", range);
     }
 }
+

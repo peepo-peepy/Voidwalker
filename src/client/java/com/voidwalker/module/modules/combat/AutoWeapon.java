@@ -33,3 +33,4 @@ public class AutoWeapon extends Module {
     }
     @Override public String getHudInfo() { return "melee"; }
 }
+

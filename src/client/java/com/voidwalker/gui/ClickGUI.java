@@ -266,3 +266,4 @@ public class ClickGUI extends Screen {
         return (a << 24) | (color & 0x00FFFFFF);
     }
 }
+

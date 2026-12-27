@@ -28,3 +28,4 @@ public class KillAura extends Module {
     }
     @Override public String getHudInfo() { return String.format(java.util.Locale.ROOT, "%.1f", range); }
 }
+
