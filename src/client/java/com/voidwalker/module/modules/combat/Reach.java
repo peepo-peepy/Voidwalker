@@ -20,6 +20,10 @@ public class Reach extends Module {
         super("Reach", "Adjusts local entity interaction range", Category.COMBAT);
     }
 
+    @Override public java.util.List<NumberSetting> getSettings() {
+        return java.util.List.of(new NumberSetting("Range", MIN_RANGE, MAX_RANGE, 0.5, () -> range, this::setRange));
+    }
+
     public double getRange() {
         return range;
     }
