@@ -7,12 +7,19 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 public class AutoWeapon extends Module {
+    private double targetRange = 5.0;
+    public double getTargetRange() { return targetRange; }
+    public void setTargetRange(double value) { targetRange = Math.max(2.0, Math.min(8.0, value)); }
+    @Override public java.util.List<NumberSetting> getSettings() {
+        return java.util.List.of(new NumberSetting("Target range", 2, 8, 0.5, () -> targetRange, this::setTargetRange));
+    }
+
     public AutoWeapon() { super("AutoWeapon", "Switches to best weapon", Category.COMBAT); }
     @Override public void onTick() {
         if (mc.player == null || mc.level == null) return;
         boolean targetNear = false;
         for (Player player : mc.level.players()) {
-            if (player != mc.player && player.isAlive() && player.distanceTo(mc.player) < 5.0) { targetNear = true; break; }
+            if (player != mc.player && player.isAlive() && player.distanceTo(mc.player) < targetRange) { targetNear = true; break; }
         }
         if (!targetNear) return;
         int bestSlot = -1;
