@@ -207,17 +207,24 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 
 public class AutoCrystal extends Module {
+    private double range = 12.0;
+    public double getRange() { return range; }
+    public void setRange(double value) { range = Math.max(3.0, Math.min(12.0, value)); }
+    @Override public java.util.List<NumberSetting> getSettings() {
+        return java.util.List.of(new NumberSetting("Range", 3, 12, 0.5, () -> range, this::setRange));
+    }
+
     public AutoCrystal() { super("AutoCrystal", "Detonates nearby crystals", Category.COMBAT); }
 
     @Override
     public void onTick() {
         if (mc.player == null || mc.level == null) return;
-        AABB box = mc.player.getBoundingBox().inflate(12.0);
+        AABB box = mc.player.getBoundingBox().inflate(range);
         List<EndCrystal> crystals = mc.level.getEntitiesOfClass(EndCrystal.class, box);
         for (EndCrystal c : crystals) {
             Vec3 eye = mc.player.getEyePosition();
             double d = c.position().distanceTo(eye);
-            if (d < 12.0) {
+            if (d < range) {
                 Vec3 delta = c.position().subtract(eye);
                 float yaw = (float)(Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0);
                 float pitch = (float)(-Math.toDegrees(Math.atan2(delta.y,
@@ -229,8 +236,9 @@ public class AutoCrystal extends Module {
             }
         }
     }
-    @Override public String getHudInfo() { return "12"; }
+    @Override public String getHudInfo() { return String.format(java.util.Locale.ROOT, "%.1f", range); }
 }
+
 EOF
 
 emit src/client/java/com/voidwalker/module/modules/combat/AutoTotem.java <<'EOF'
@@ -324,7 +332,12 @@ import java.util.UUID;
 
 public class Backtrack extends Module {
     private final Map<UUID, Deque<Vec3>> history = new HashMap<>();
-    private static final int MAX_TICKS = 12;
+    private int maxTicks = 12;
+    public int getMaxTicks() { return maxTicks; }
+    public void setMaxTicks(double value) { maxTicks = (int)Math.round(Math.max(1, Math.min(40, value))); }
+    @Override public java.util.List<NumberSetting> getSettings() {
+        return java.util.List.of(new NumberSetting("History ticks", 1, 40, 1, () -> maxTicks, this::setMaxTicks));
+    }
 
     public Backtrack() { super("Backtrack", "Position history for lag shots", Category.COMBAT); }
 
@@ -335,7 +348,7 @@ public class Backtrack extends Module {
             if (p == mc.player) continue;
             Deque<Vec3> q = history.computeIfAbsent(p.getUUID(), k -> new ArrayDeque<>());
             q.addLast(p.position());
-            while (q.size() > MAX_TICKS) q.removeFirst();
+            while (q.size() > maxTicks) q.removeFirst();
         }
     }
 
@@ -344,8 +357,9 @@ public class Backtrack extends Module {
         if (q == null || q.isEmpty()) return p.position();
         return q.peekFirst();
     }
-    @Override public String getHudInfo() { return "" + MAX_TICKS; }
+    @Override public String getHudInfo() { return "" + maxTicks; }
 }
+
 EOF
 
 emit src/client/java/com/voidwalker/module/modules/combat/BowAimbot.java <<'EOF'
@@ -357,6 +371,13 @@ import com.voidwalker.util.RotationUtil;
 import net.minecraft.world.entity.player.Player;
 
 public class BowAimbot extends Module {
+    private double range = 40.0;
+    public double getRange() { return range; }
+    public void setRange(double value) { range = Math.max(5.0, Math.min(64.0, value)); }
+    @Override public java.util.List<NumberSetting> getSettings() {
+        return java.util.List.of(new NumberSetting("Target range", 5, 64, 1, () -> range, this::setRange));
+    }
+
     public BowAimbot() { super("BowAimbot", "Aims bow at nearest target", Category.COMBAT); }
 
     @Override
@@ -369,15 +390,16 @@ public class BowAimbot extends Module {
         for (Player p : mc.level.players()) {
             if (p == mc.player || !p.isAlive()) continue;
             double d = p.distanceTo(mc.player);
-            if (d < bestDist && d < 40.0) { bestDist = d; best = p; }
+            if (d < bestDist && d < range) { bestDist = d; best = p; }
         }
         if (best == null) return;
         float[] a = RotationUtil.toEntity(mc.player, best);
         mc.player.setYRot(a[0]);
         mc.player.setXRot(a[1]);
     }
-    @Override public String getHudInfo() { return "40"; }
+    @Override public String getHudInfo() { return String.format(java.util.Locale.ROOT, "%.0f", range); }
 }
+
 EOF
 
 emit src/client/java/com/voidwalker/module/modules/combat/AutoArmor.java <<'EOF'
@@ -429,12 +451,19 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 public class AutoWeapon extends Module {
+    private double targetRange = 5.0;
+    public double getTargetRange() { return targetRange; }
+    public void setTargetRange(double value) { targetRange = Math.max(2.0, Math.min(8.0, value)); }
+    @Override public java.util.List<NumberSetting> getSettings() {
+        return java.util.List.of(new NumberSetting("Target range", 2, 8, 0.5, () -> targetRange, this::setTargetRange));
+    }
+
     public AutoWeapon() { super("AutoWeapon", "Switches to best weapon", Category.COMBAT); }
     @Override public void onTick() {
         if (mc.player == null || mc.level == null) return;
         boolean targetNear = false;
         for (Player player : mc.level.players()) {
-            if (player != mc.player && player.isAlive() && player.distanceTo(mc.player) < 5.0) { targetNear = true; break; }
+            if (player != mc.player && player.isAlive() && player.distanceTo(mc.player) < targetRange) { targetNear = true; break; }
         }
         if (!targetNear) return;
         int bestSlot = -1;
@@ -448,6 +477,7 @@ public class AutoWeapon extends Module {
     }
     @Override public String getHudInfo() { return "melee"; }
 }
+
 EOF
 
 emit src/client/java/com/voidwalker/module/modules/combat/AutoClicker.java <<'EOF'
@@ -460,7 +490,13 @@ import net.minecraft.world.phys.EntityHitResult;
 
 public class AutoClicker extends Module {
     private int cooldown = 0;
-    private static final int DELAY_TICKS = 1;
+    private int cps = 20;
+
+    public int getCps() { return cps; }
+    public void setCps(double value) { cps = (int)Math.round(Math.max(1, Math.min(20, value))); }
+    @Override public java.util.List<NumberSetting> getSettings() {
+        return java.util.List.of(new NumberSetting("CPS", 1, 20, 1, () -> cps, this::setCps));
+    }
 
     public AutoClicker() { super("AutoClicker", "Rapid left-click on target", Category.COMBAT); }
 
@@ -472,12 +508,13 @@ public class AutoClicker extends Module {
             Entity e = ehr.getEntity();
             if (e != mc.player && e.isAlive()) {
                 mc.player.attack(e);
-                cooldown = DELAY_TICKS;
+                cooldown = Math.max(0, (int)Math.round(20.0 / cps) - 1);
             }
         }
     }
-    @Override public String getHudInfo() { return "20cps"; }
+    @Override public String getHudInfo() { return cps + "cps"; }
 }
+
 EOF
 
 emit src/client/java/com/voidwalker/module/modules/combat/Surround.java <<'EOF'
