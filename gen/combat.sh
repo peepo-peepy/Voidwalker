@@ -12,12 +12,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
 public class KillAura extends Module {
+    private double range = 4.5;
+    public double getRange() { return range; }
+    public void setRange(double value) { range = Math.max(2.0, Math.min(6.0, value)); }
+    @Override public java.util.List<NumberSetting> getSettings() {
+        return java.util.List.of(new NumberSetting("Range", 2, 6, 0.5, () -> range, this::setRange));
+    }
     public KillAura() { super("KillAura", "Attacks nearby players", Category.COMBAT); }
 
     @Override
     public void onTick() {
         if (mc.player == null || mc.level == null) return;
-        double range = 4.5;
         AABB box = mc.player.getBoundingBox().inflate(range);
         for (Player p : mc.level.players()) {
             if (p == mc.player || !p.isAlive()) continue;
@@ -27,8 +32,9 @@ public class KillAura extends Module {
             }
         }
     }
-    @Override public String getHudInfo() { return "4.5"; }
+    @Override public String getHudInfo() { return String.format(java.util.Locale.ROOT, "%.1f", range); }
 }
+
 EOF
 
 emit src/client/java/com/voidwalker/module/modules/combat/Velocity.java <<'EOF'
@@ -38,6 +44,12 @@ import com.voidwalker.module.Category;
 import com.voidwalker.module.Module;
 
 public class Velocity extends Module {
+    private double horizontalPercent = 20.0;
+    public double getHorizontalPercent() { return horizontalPercent; }
+    public void setHorizontalPercent(double value) { horizontalPercent = Math.max(0, Math.min(100, value)); }
+    @Override public java.util.List<NumberSetting> getSettings() {
+        return java.util.List.of(new NumberSetting("Horizontal %", 0, 100, 5, () -> horizontalPercent, this::setHorizontalPercent));
+    }
     public Velocity() { super("Velocity", "Reduces knockback", Category.COMBAT); }
 
     @Override
@@ -45,14 +57,15 @@ public class Velocity extends Module {
         if (mc.player == null) return;
         if (mc.player.hurtTime > 0) {
             mc.player.setDeltaMovement(
-                mc.player.getDeltaMovement().x * 0.2,
+                mc.player.getDeltaMovement().x * (horizontalPercent / 100.0),
                 mc.player.getDeltaMovement().y,
-                mc.player.getDeltaMovement().z * 0.2
+                mc.player.getDeltaMovement().z * (horizontalPercent / 100.0)
             );
         }
     }
-    @Override public String getHudInfo() { return "80%"; }
+    @Override public String getHudInfo() { return String.format(java.util.Locale.ROOT, "%.0f%%", 100.0 - horizontalPercent); }
 }
+
 EOF
 
 emit src/client/java/com/voidwalker/module/modules/combat/Reach.java <<'EOF'
@@ -76,6 +89,10 @@ public class Reach extends Module {
 
     public Reach() {
         super("Reach", "Adjusts local entity interaction range", Category.COMBAT);
+    }
+
+    @Override public java.util.List<NumberSetting> getSettings() {
+        return java.util.List.of(new NumberSetting("Range", MIN_RANGE, MAX_RANGE, 0.5, () -> range, this::setRange));
     }
 
     public double getRange() {
@@ -134,6 +151,7 @@ public class Reach extends Module {
         return String.format(Locale.ROOT, "%.1f", range);
     }
 }
+
 EOF
 
 emit src/client/java/com/voidwalker/module/modules/combat/Criticals.java <<'EOF'
