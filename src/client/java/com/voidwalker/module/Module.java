@@ -1,10 +1,14 @@
 package com.voidwalker.module;
 
 import net.minecraft.client.Minecraft;
-import org.lwjgl.glfw.GLFW;
+
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.DoubleConsumer;
 import java.util.function.DoubleSupplier;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 
 public abstract class Module {
     protected final Minecraft mc = Minecraft.getInstance();
@@ -43,22 +47,26 @@ public abstract class Module {
         if (keybind == 0) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.getWindow() == null) return;
-        boolean down = com.mojang.blaze3d.platform.InputConstants.isKeyDown(
-            mc.getWindow(), keybind);
+        boolean down = com.mojang.blaze3d.platform.InputConstants.isKeyDown(mc.getWindow(), keybind);
         if (down && !keyPressed) toggle();
         keyPressed = down;
     }
+
     protected void onEnable() {}
     protected void onDisable() {}
     public void onTick() {}
     public void onRender2D(int width, int height) {}
     public void onRender3D(float partialTick) {}
     public String getHudInfo() { return ""; }
+    public List<Setting> getSettings() { return List.of(); }
 
-    public List<NumberSetting> getSettings() { return List.of(); }
-
-    public static final class NumberSetting {
+    public abstract static class Setting {
         private final String name;
+        protected Setting(String name) { this.name = name; }
+        public String getName() { return name; }
+    }
+
+    public static final class NumberSetting extends Setting {
         private final double min;
         private final double max;
         private final double step;
@@ -67,7 +75,7 @@ public abstract class Module {
 
         public NumberSetting(String name, double min, double max, double step,
                              DoubleSupplier getter, DoubleConsumer setter) {
-            this.name = name;
+            super(name);
             this.min = min;
             this.max = max;
             this.step = step;
@@ -75,7 +83,6 @@ public abstract class Module {
             this.setter = setter;
         }
 
-        public String getName() { return name; }
         public double getMin() { return min; }
         public double getMax() { return max; }
         public double getStep() { return step; }
@@ -87,5 +94,38 @@ public abstract class Module {
             setter.accept(Math.max(min, Math.min(max, stepped)));
         }
     }
-}
 
+    public static final class BoolSetting extends Setting {
+        private final BooleanSupplier getter;
+        private final Consumer<Boolean> setter;
+
+        public BoolSetting(String name, BooleanSupplier getter, Consumer<Boolean> setter) {
+            super(name);
+            this.getter = getter;
+            this.setter = setter;
+        }
+
+        public boolean getValue() { return getter.getAsBoolean(); }
+        public void setValue(boolean value) { setter.accept(value); }
+        public void toggle() { setter.accept(!getter.getAsBoolean()); }
+    }
+
+    public static final class ModeSetting extends Setting {
+        private final List<String> modes;
+        private final IntSupplier getter;
+        private final IntConsumer setter;
+
+        public ModeSetting(String name, List<String> modes, IntSupplier getter, IntConsumer setter) {
+            super(name);
+            this.modes = modes;
+            this.getter = getter;
+            this.setter = setter;
+        }
+
+        public int getIndex() { return Math.max(0, Math.min(modes.size() - 1, getter.getAsInt())); }
+        public String getMode() { return modes.get(getIndex()); }
+        public void cycle() { setter.accept((getIndex() + 1) % modes.size()); }
+        public void setIndex(int index) { setter.accept(Math.floorMod(index, modes.size())); }
+        public List<String> getModes() { return modes; }
+    }
+}

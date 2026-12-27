@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "MixinEntity",
+    "MixinLocalPlayer",
     "MixinMinecraft",
     "MixinPlayer",
     "MixinRenderManager"

@@ -27,6 +27,7 @@ public class ModuleManager {
     }
 
     public void tick() {
+        com.voidwalker.util.SilentRotations.clear();
         for (Module m : modules) {
             m.checkKeybind();
             if (m.isEnabled()) m.onTick();
