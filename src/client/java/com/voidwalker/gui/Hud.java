@@ -29,7 +29,6 @@ public class Hud {
         lastFrame = now;
 
         int sw = g.guiWidth();
-
         g.drawString(mc.font, "voidwalker", 4, 4, 0xFF00FF88);
 
         List<Module> active = new ArrayList<>();
