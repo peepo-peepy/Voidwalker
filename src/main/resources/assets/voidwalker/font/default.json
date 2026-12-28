@@ -1,6 +1,0 @@
-{
-  "providers": [
-    { "type": "ttf", "file": "voidwalker:inter.ttf", "size": 11.0, "oversample": 2.0 },
-    { "type": "reference", "id": "minecraft:include/unifont" }
-  ]
-}

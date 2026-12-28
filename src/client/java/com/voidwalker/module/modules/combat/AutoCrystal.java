@@ -22,9 +22,8 @@ public class AutoCrystal extends Module {
     private float[] aimRot = null;
     private final Random random = new Random();
 
-    public AutoCrystal() { super("AutoCrystal", "Detonates nearby crystals (silent rotation)", Category.COMBAT); }
-
-    @Override protected void onEnable() {
+    public AutoCrystal() {
+        super("AutoCrystal", "Detonates nearby crystals (silent rotation)", Category.COMBAT);
         add(new NumberSetting("Range", 3.0, 12.0, 0.5, () -> range, v -> range = clamp(v, 3.0, 12.0)));
         add(new NumberSetting("Delay ticks", 0, 10, 1, () -> delayTicks, v -> delayTicks = (int) clamp(v, 0, 10)));
         add(new BoolSetting("Silent rotations", () -> silent, v -> silent = v));

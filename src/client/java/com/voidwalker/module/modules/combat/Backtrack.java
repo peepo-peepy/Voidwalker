@@ -16,9 +16,8 @@ public class Backtrack extends Module {
     private int maxTicks = 12;
     private double maxDistance = 32.0;
 
-    public Backtrack() { super("Backtrack", "Position history for lag shots", Category.COMBAT); }
-
-    @Override protected void onEnable() {
+    public Backtrack() {
+        super("Backtrack", "Position history for lag shots", Category.COMBAT);
         add(new NumberSetting("History ticks", 1, 40, 1, () -> maxTicks, v -> maxTicks = (int) clamp(v, 1, 40)));
         add(new NumberSetting("Max distance", 8, 64, 4, () -> maxDistance, v -> maxDistance = clamp(v, 8, 64)));
     }

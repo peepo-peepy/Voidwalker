@@ -14,9 +14,8 @@ public class AutoWeapon extends Module {
     private int cooldown = 0;
     private final Random random = new Random();
 
-    public AutoWeapon() { super("AutoWeapon", "Switches to the best melee weapon in the hotbar", Category.COMBAT); }
-
-    @Override protected void onEnable() {
+    public AutoWeapon() {
+        super("AutoWeapon", "Switches to the best melee weapon in the hotbar", Category.COMBAT);
         add(new NumberSetting("Target range", 2.0, 8.0, 0.5, () -> targetRange, v -> targetRange = clamp(v, 2.0, 8.0)));
         add(new NumberSetting("Delay ticks", 0, 10, 1, () -> delayTicks, v -> delayTicks = (int) clamp(v, 0, 10)));
     }

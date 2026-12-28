@@ -26,10 +26,8 @@ public class KillAura extends Module {
     private float[] aimRot = null;
     private final Random random = new Random();
 
-    public KillAura() { super("KillAura", "Attacks nearby players (silent rotations)", Category.COMBAT); }
-
-    @Override
-    protected void onEnable() {
+    public KillAura() {
+        super("KillAura", "Attacks nearby players with silent rotations", Category.COMBAT);
         add(new NumberSetting("Range", 2.0, 6.0, 0.1, () -> range, v -> range = clamp(v, 2.0, 6.0)));
         add(new NumberSetting("CPS", 1, 20, 1, () -> cps, v -> cps = clamp(v, 1, 20)));
         add(new NumberSetting("Hit chance %", 0, 100, 5, () -> hitChance, v -> hitChance = clamp(v, 0, 100)));

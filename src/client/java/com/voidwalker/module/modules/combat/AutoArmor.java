@@ -15,9 +15,8 @@ public class AutoArmor extends Module {
     private int cooldown = 0;
     private final Random random = new Random();
 
-    public AutoArmor() { super("AutoArmor", "Equips the best armor from the inventory", Category.COMBAT); }
-
-    @Override protected void onEnable() {
+    public AutoArmor() {
+        super("AutoArmor", "Equips the best armor from the inventory", Category.COMBAT);
         add(new NumberSetting("Delay ticks", 1, 20, 1, () -> delayTicks, v -> delayTicks = (int) clamp(v, 1, 20)));
         add(new BoolSetting("Only when no GUI", () -> onlyWhenNoScreen, v -> onlyWhenNoScreen = v));
     }

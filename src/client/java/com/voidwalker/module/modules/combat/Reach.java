@@ -17,15 +17,15 @@ public class Reach extends Module {
     private double entityApplied;
     private double blockApplied;
 
-    public Reach() { super("Reach", "Adjusts local interaction range attributes", Category.COMBAT); }
-
-    @Override protected void onEnable() {
+    public Reach() {
+        super("Reach", "Adjusts local interaction range attributes", Category.COMBAT);
         add(new NumberSetting("Entity range", 3.0, 4.0, 0.1, () -> entityRange,
             v -> { entityRange = clamp(v, 3.0, 4.0); if (isEnabled()) apply(); }));
         add(new NumberSetting("Block range", 4.5, 5.5, 0.1, () -> blockRange,
             v -> { blockRange = clamp(v, 4.5, 5.5); if (isEnabled()) apply(); }));
     }
 
+    @Override protected void onEnable() { apply(); }
     @Override protected void onDisable() { restore(); }
     @Override public void onTick() { apply(); }
 

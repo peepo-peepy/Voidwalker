@@ -14,9 +14,8 @@ public class AntiBot extends Module {
     private boolean filterDeadAlive = true;
     private final Set<UUID> bots = new HashSet<>();
 
-    public AntiBot() { super("AntiBot", "Filters likely bots from targeting", Category.COMBAT); }
-
-    @Override protected void onEnable() {
+    public AntiBot() {
+        super("AntiBot", "Filters likely bots from targeting", Category.COMBAT);
         add(new BoolSetting("Empty name", () -> filterEmptyName, v -> filterEmptyName = v));
         add(new BoolSetting("Missing UUID", () -> filterNullUuid, v -> filterNullUuid = v));
         add(new BoolSetting("Dead but alive", () -> filterDeadAlive, v -> filterDeadAlive = v));

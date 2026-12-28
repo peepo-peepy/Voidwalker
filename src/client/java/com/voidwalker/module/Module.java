@@ -179,10 +179,7 @@ public abstract class Module {
             return Math.max(0, Math.min(modes.size() - 1, getter.getAsInt()));
         }
 
-        public String getMode() {
-            return modes.isEmpty() ? "" : modes.get(getIndex());
-        }
-
+        public String getMode() { return modes.isEmpty() ? "" : modes.get(getIndex()); }
         public List<String> getModes() { return modes; }
 
         public void cycle() {

@@ -14,9 +14,8 @@ public class Criticals extends Module {
     private int cooldown = 0;
     private final Random random = new Random();
 
-    public Criticals() { super("Criticals", "Jump crits when a target is close (visible)", Category.COMBAT); }
-
-    @Override protected void onEnable() {
+    public Criticals() {
+        super("Criticals", "Jump crits when a target is close (visible)", Category.COMBAT);
         add(new NumberSetting("Chance %", 0, 100, 5, () -> chance, v -> chance = clamp(v, 0, 100)));
         add(new NumberSetting("Radius", 2.0, 6.0, 0.5, () -> radius, v -> radius = clamp(v, 2.0, 6.0)));
         add(new BoolSetting("Require target", () -> requireTarget, v -> requireTarget = v));

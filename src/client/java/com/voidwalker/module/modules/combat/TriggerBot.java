@@ -20,9 +20,8 @@ public class TriggerBot extends Module {
     private Entity lastTarget = null;
     private final Random random = new Random();
 
-    public TriggerBot() { super("TriggerBot", "Attacks the entity under the crosshair", Category.COMBAT); }
-
-    @Override protected void onEnable() {
+    public TriggerBot() {
+        super("TriggerBot", "Attacks the entity under the crosshair", Category.COMBAT);
         add(new NumberSetting("Reaction delay", 0, 10, 1, () -> delayTicks, v -> delayTicks = (int) clamp(v, 0, 10)));
         add(new NumberSetting("Chance %", 0, 100, 5, () -> chance, v -> chance = clamp(v, 0, 100)));
         add(new NumberSetting("CPS", 1, 20, 1, () -> cps, v -> cps = clamp(v, 1, 20)));

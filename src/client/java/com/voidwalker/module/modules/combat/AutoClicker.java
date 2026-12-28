@@ -19,9 +19,8 @@ public class AutoClicker extends Module {
     private int cooldown = 0;
     private final Random random = new Random();
 
-    public AutoClicker() { super("AutoClicker", "Clicks at a human-like CPS while on a target", Category.COMBAT); }
-
-    @Override protected void onEnable() {
+    public AutoClicker() {
+        super("AutoClicker", "Clicks at a human-like CPS while on a target", Category.COMBAT);
         add(new NumberSetting("CPS", 1, 20, 1, () -> cps, v -> cps = clamp(v, 1, 20)));
         add(new NumberSetting("CPS jitter", 0, 5, 0.5, () -> jitter, v -> jitter = clamp(v, 0, 5)));
         add(new BoolSetting("Randomize", () -> randomize, v -> randomize = v));

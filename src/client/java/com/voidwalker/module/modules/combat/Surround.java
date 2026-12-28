@@ -13,9 +13,8 @@ public class Surround extends Module {
     private boolean onlyStandingStill = true;
     private int cooldown = 0;
 
-    public Surround() { super("Surround", "Places an obsidian ring around the player", Category.COMBAT); }
-
-    @Override protected void onEnable() {
+    public Surround() {
+        super("Surround", "Places an obsidian ring around the player", Category.COMBAT);
         add(new NumberSetting("Place delay", 1, 10, 1, () -> placeDelay, v -> placeDelay = (int) clamp(v, 1, 10)));
         add(new BoolSetting("Standing still", () -> onlyStandingStill, v -> onlyStandingStill = v));
     }

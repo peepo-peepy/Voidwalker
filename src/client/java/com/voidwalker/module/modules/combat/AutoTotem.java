@@ -15,9 +15,8 @@ public class AutoTotem extends Module {
     private int cooldown = 0;
     private final Random random = new Random();
 
-    public AutoTotem() { super("AutoTotem", "Keeps a totem in the offhand", Category.COMBAT); }
-
-    @Override protected void onEnable() {
+    public AutoTotem() {
+        super("AutoTotem", "Keeps a totem in the offhand", Category.COMBAT);
         add(new NumberSetting("Min delay", 1, 10, 1, () -> minDelay, v -> minDelay = (int) clamp(v, 1, 20)));
         add(new NumberSetting("Max delay", 1, 20, 1, () -> maxDelay, v -> maxDelay = (int) clamp(v, minDelay, 40)));
         add(new BoolSetting("Only when no GUI", () -> onlyWhenNoScreen, v -> onlyWhenNoScreen = v));

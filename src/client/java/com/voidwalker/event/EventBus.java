@@ -18,10 +18,8 @@ public final class EventBus {
             = new ConcurrentHashMap<>();
     private final Map<Class<? extends IEvent>, AtomicInteger> listenerCountersByEventType
             = new ConcurrentHashMap<>();
-    private final Map<Class<? extends IEvent>, LongAdder> dispatchCount
-            = new ConcurrentHashMap<>();
-    private final Map<Class<? extends IEvent>, LongAdder> totalNanos
-            = new ConcurrentHashMap<>();
+    private final Map<Class<? extends IEvent>, LongAdder> dispatchCount = new ConcurrentHashMap<>();
+    private final Map<Class<? extends IEvent>, LongAdder> totalNanos = new ConcurrentHashMap<>();
 
     private EventBus() {}
 

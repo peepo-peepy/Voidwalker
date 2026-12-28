@@ -8,14 +8,18 @@ import net.minecraft.client.gui.GuiGraphics;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Vape-style arraylist: right-aligned lines with an accent bar on the right. */
 public class Hud {
     private static class Entry {
         final Module module;
         float y = -1f;
-        float targetY = 0f;
         float appear = 0f;
         Entry(Module m) { this.module = m; }
     }
+
+    private static final int ACCENT = 0xFF06A17E;
+    private static final int TEXT = 0xFFFFFFFF;
+    private static final int VALUE = 0xFFA3A3A3;
 
     private final List<Entry> entries = new ArrayList<>();
     private long lastFrame = System.nanoTime();
@@ -23,45 +27,56 @@ public class Hud {
     public void render(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
+
         long now = System.nanoTime();
         float dt = Math.min((now - lastFrame) / 1_000_000_000f, 0.1f);
         lastFrame = now;
+
         int sw = g.guiWidth();
-        g.drawString(mc.font, "voidwalker", 4, 4, 0xFF00FF88);
+
         List<Module> active = new ArrayList<>();
         for (Module m : VoidwalkerClient.moduleManager.getModules()) {
             if (m.isEnabled()) active.add(m);
         }
+
         entries.removeIf(e -> !e.module.isEnabled());
         for (Module m : active) {
             boolean exists = false;
             for (Entry e : entries) if (e.module == m) { exists = true; break; }
             if (!exists) entries.add(new Entry(m));
         }
-        entries.sort((a, b) -> Integer.compare(mc.font.width(lineOf(b.module)), mc.font.width(lineOf(a.module))));
+
+        entries.sort((a, b) -> Integer.compare(widthOf(mc, b.module), widthOf(mc, a.module)));
+
         int targetY = 4;
         for (Entry e : entries) {
-            e.targetY = targetY;
             if (e.y < 0) e.y = targetY;
-            else e.y = approach(e.y, e.targetY, dt * 12f);
-            e.appear = approach(e.appear, 1f, dt * 8f);
-            targetY += 12;
+            else e.y = approach(e.y, targetY, dt * 14f);
+            e.appear = approach(e.appear, 1f, dt * 10f);
+            targetY += 11;
         }
+
         for (Entry e : entries) {
-            String line = lineOf(e.module);
-            int w = mc.font.width(line);
-            float slideX = (1f - e.appear) * 100f;
-            int x = (int)(sw - w - 6 + slideX);
-            int y = (int)e.y;
-            float a = e.appear;
-            g.fill(sw - 3, y, sw - 1, y + 9, withAlpha(0xFF00FF88, a));
-            g.drawString(mc.font, line, x, y, withAlpha(0xFFFFFFFF, a));
+            String name = e.module.getName();
+            String info = e.module.getHudInfo();
+            int w = widthOf(mc, e.module);
+            float slide = (1f - e.appear) * 40f;
+            int x = (int) (sw - w - 6 + slide);
+            int y = (int) e.y;
+            int a = (int) (255 * e.appear);
+
+            g.drawString(mc.font, name, x, y, withAlpha(TEXT, a), true);
+            if (!info.isEmpty()) {
+                int nameW = mc.font.width(name) + 4;
+                g.drawString(mc.font, info, x + nameW, y, withAlpha(VALUE, a), true);
+            }
+            g.fill(sw - 3, y - 1, sw - 1, y + 9, withAlpha(ACCENT, a));
         }
     }
 
-    private static String lineOf(Module m) {
+    private static int widthOf(Minecraft mc, Module m) {
         String info = m.getHudInfo();
-        return info.isEmpty() ? m.getName() : m.getName() + " " + info;
+        return mc.font.width(m.getName()) + (info.isEmpty() ? 0 : 4 + mc.font.width(info));
     }
 
     private static float approach(float cur, float target, float step) {
@@ -69,8 +84,7 @@ public class Hud {
         return Math.max(cur - step, target);
     }
 
-    private static int withAlpha(int color, float alpha) {
-        int a = (int)(((color >> 24) & 0xFF) * alpha);
-        return (a << 24) | (color & 0x00FFFFFF);
+    private static int withAlpha(int color, int alpha) {
+        return (alpha << 24) | (color & 0xFFFFFF);
     }
 }

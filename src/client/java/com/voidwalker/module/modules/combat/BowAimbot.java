@@ -19,9 +19,8 @@ public class BowAimbot extends Module {
     private float[] aimRot = null;
     private final Random random = new Random();
 
-    public BowAimbot() { super("BowAimbot", "Aims the bow at the nearest target", Category.COMBAT); }
-
-    @Override protected void onEnable() {
+    public BowAimbot() {
+        super("BowAimbot", "Aims the bow at the nearest target", Category.COMBAT);
         add(new NumberSetting("Target range", 5, 64, 1, () -> range, v -> range = clamp(v, 5, 64)));
         add(new BoolSetting("Silent rotations", () -> silent, v -> silent = v));
         add(new NumberSetting("Rotation speed", 0.2, 1.0, 0.05, () -> rotationSpeed, v -> rotationSpeed = clamp(v, 0.2, 1.0)));

@@ -13,9 +13,8 @@ public class Velocity extends Module {
     private boolean onlyOnGround = false;
     private final Random random = new Random();
 
-    public Velocity() { super("Velocity", "Reduces knockback (client-side, silent)", Category.COMBAT); }
-
-    @Override protected void onEnable() {
+    public Velocity() {
+        super("Velocity", "Reduces knockback (client-side, silent)", Category.COMBAT);
         add(new NumberSetting("Horizontal %", 0, 100, 5, () -> horizontal, v -> horizontal = clamp(v, 0, 100)));
         add(new NumberSetting("Vertical %", 0, 100, 5, () -> vertical, v -> vertical = clamp(v, 0, 100)));
         add(new NumberSetting("Chance %", 0, 100, 5, () -> chance, v -> chance = clamp(v, 0, 100)));
