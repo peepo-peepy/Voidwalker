@@ -414,8 +414,10 @@ public class ClickGUI extends Screen {
 
     private void pollSlider(int mouseX) {
         if (sliderDrag == null) return;
-        long win = Minecraft.getInstance().getWindow().getHandle();
-        boolean down = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        long windowHandle = Minecraft.getInstance()
+                .getWindow()
+                .handle();
+        boolean down = GLFW.glfwGetMouseButton(windowHandle, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         if (down && sliderTrackW > 0) {
             double p = clamp((mouseX - sliderTrackX) / (double) sliderTrackW, 0, 1);
             sliderDrag.setValue(sliderDrag.getMin() + p * (sliderDrag.getMax() - sliderDrag.getMin()));
