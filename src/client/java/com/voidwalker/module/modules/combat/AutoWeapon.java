@@ -2,13 +2,10 @@ package com.voidwalker.module.modules.combat;
 
 import com.voidwalker.module.Category;
 import com.voidwalker.module.Module;
-import com.voidwalker.module.Module.NumberSetting;
-import com.voidwalker.module.Module.Setting;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.List;
 import java.util.Random;
 
 public class AutoWeapon extends Module {
@@ -19,32 +16,24 @@ public class AutoWeapon extends Module {
 
     public AutoWeapon() { super("AutoWeapon", "Switches to the best melee weapon in the hotbar", Category.COMBAT); }
 
-    @Override
-    public List<Setting> getSettings() {
-        return List.of(
-            new NumberSetting("Target range", 2.0, 8.0, 0.5, () -> targetRange, v -> targetRange = clamp(v, 2.0, 8.0)),
-            new NumberSetting("Delay ticks", 0, 10, 1, () -> delayTicks, v -> delayTicks = (int) clamp(v, 0, 10))
-        );
+    @Override protected void onEnable() {
+        add(new NumberSetting("Target range", 2.0, 8.0, 0.5, () -> targetRange, v -> targetRange = clamp(v, 2.0, 8.0)));
+        add(new NumberSetting("Delay ticks", 0, 10, 1, () -> delayTicks, v -> delayTicks = (int) clamp(v, 0, 10)));
     }
 
-    @Override
-    public void onTick() {
+    @Override public void onTick() {
         if (mc.player == null || mc.level == null) return;
         if (cooldown > 0) { cooldown--; return; }
-
         boolean targetNear = false;
         for (Player player : mc.level.players()) {
             if (player != mc.player && player.isAlive()
                     && player.distanceToSqr(mc.player) <= targetRange * targetRange) {
-                targetNear = true;
-                break;
+                targetNear = true; break;
             }
         }
         if (!targetNear) return;
-
         var hand = mc.player.getMainHandItem();
         if (hand.is(ItemTags.SWORDS) || hand.is(ItemTags.AXES)) return;
-
         int bestSlot = -1;
         for (int i = 0; i < 9; i++) {
             ItemStack stack = mc.player.getInventory().getItem(i);
@@ -63,6 +52,5 @@ public class AutoWeapon extends Module {
     }
 
     @Override public String getHudInfo() { return "melee"; }
-
     private static double clamp(double v, double min, double max) { return Math.max(min, Math.min(max, v)); }
 }

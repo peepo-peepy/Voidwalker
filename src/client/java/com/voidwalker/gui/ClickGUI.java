@@ -48,12 +48,9 @@ public class ClickGUI extends Screen {
     private float panelProgress = 0f;
     private final Map<Module, Float> toggleAnim = new HashMap<>();
 
-    public ClickGUI() {
-        super(Component.literal("Voidwalker"));
-    }
+    public ClickGUI() { super(Component.literal("Voidwalker")); }
 
-    @Override
-    protected void init() {
+    @Override protected void init() {
         super.init();
         openProgress = 0f;
         panelProgress = 0f;
@@ -61,28 +58,20 @@ public class ClickGUI extends Screen {
         if (panelCategory == null) panelCategory = Category.COMBAT;
     }
 
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+    @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         g.fill(0, 0, this.width, this.height, 0x80000000);
-
         long now = System.nanoTime();
         float dt = Math.min((now - lastFrame) / 1_000_000_000f, 0.1f);
         lastFrame = now;
-
         openProgress = approach(openProgress, 1f, dt * 6f);
-
         int totalW = SIDEBAR_W + GAP + PANEL_W;
         int x0 = (this.width - totalW) / 2;
         int y0 = (this.height - SIDEBAR_H) / 2;
-
         renderSidebar(g, x0, y0, mouseX, mouseY, openProgress);
-
         if (panelCategory != null) {
             panelProgress = approach(panelProgress, 1f, dt * 10f);
-            renderPanel(g, x0 + SIDEBAR_W + GAP, y0, mouseX, mouseY, dt,
-                        openProgress * panelProgress);
+            renderPanel(g, x0 + SIDEBAR_W + GAP, y0, mouseX, mouseY, dt, openProgress * panelProgress);
         }
-
         super.render(g, mouseX, mouseY, partial);
     }
 
@@ -90,18 +79,13 @@ public class ClickGUI extends Screen {
         g.fill(x, y, x + SIDEBAR_W, y + SIDEBAR_H, withAlpha(BG_SIDEBAR, alpha));
         g.fill(x, y, x + SIDEBAR_W, y + HEADER_H, withAlpha(BG_HEADER, alpha));
         drawText(g, "voidwalker", x + PADDING, y + 7, withAlpha(ACCENT, alpha));
-
         int rowY = y + HEADER_H + 2;
         for (Category cat : Category.values()) {
             boolean hover = isHover(mx, my, x, rowY, SIDEBAR_W, ROW_H);
             boolean active = cat == panelCategory;
-
             if (hover) g.fill(x + 2, rowY, x + SIDEBAR_W - 2, rowY + ROW_H, withAlpha(HOVER, alpha));
             if (active) g.fill(x + 2, rowY + 3, x + 4, rowY + ROW_H - 3, withAlpha(ACCENT, alpha));
-
-            int color = active ? withAlpha(ACCENT, alpha)
-                      : hover  ? withAlpha(TEXT, alpha)
-                      :          withAlpha(TEXT_DIM, alpha);
+            int color = active ? withAlpha(ACCENT, alpha) : hover ? withAlpha(TEXT, alpha) : withAlpha(TEXT_DIM, alpha);
             drawText(g, cat.display, x + PADDING + 4, rowY + 4, color);
             rowY += ROW_H;
         }
@@ -111,34 +95,27 @@ public class ClickGUI extends Screen {
         List<Module> mods = VoidwalkerClient.moduleManager.getByCategory(panelCategory);
         int panelH = HEADER_H + mods.size() * ROW_H + PADDING
                    + (mods.contains(expandedModule) ? settingsHeight(expandedModule) : 0);
-
         g.fill(x, y, x + PANEL_W, y + panelH, withAlpha(BG_PANEL, alpha));
         g.fill(x, y, x + PANEL_W, y + HEADER_H, withAlpha(BG_HEADER, alpha));
         drawText(g, panelCategory.display, x + PADDING, y + 7, withAlpha(TEXT, alpha));
-
         int rowY = y + HEADER_H;
         for (Module m : mods) {
             boolean hover = isHover(mx, my, x, rowY, PANEL_W, ROW_H);
             if (hover) g.fill(x, rowY, x + PANEL_W, rowY + ROW_H, withAlpha(HOVER, alpha));
-
             drawText(g, m.getName(), x + PADDING, rowY + 4,
                 m.isEnabled() ? withAlpha(TEXT, alpha) : withAlpha(TEXT_DIM, alpha));
-
             float cur = toggleAnim.getOrDefault(m, m.isEnabled() ? 1f : 0f);
             float target = m.isEnabled() ? 1f : 0f;
             float next = approach(cur, target, dt * 10f);
             toggleAnim.put(m, next);
-
             int tw = 16, th = 8;
             int tx = x + PANEL_W - tw - PADDING;
             int ty = rowY + (ROW_H - th) / 2;
-
             g.fill(tx, ty, tx + tw, ty + th, withAlpha(TRACK_OFF, alpha));
             int fillW = (int)(tw * next);
             if (fillW > 0) g.fill(tx, ty, tx + fillW, ty + th, withAlpha(ACCENT, alpha));
             int knobX = tx + (int)((tw - th) * next);
             g.fill(knobX, ty, knobX + th, ty + th, withAlpha(TEXT, alpha));
-
             rowY += ROW_H;
             if (m == expandedModule && !m.getSettings().isEmpty()) {
                 renderSettings(g, x, rowY, m, alpha);
@@ -147,30 +124,22 @@ public class ClickGUI extends Screen {
         }
     }
 
-    private int settingsHeight(Module module) {
-        return module.getSettings().size() * SETTING_ROW_H;
-    }
+    private int settingsHeight(Module module) { return module.getSettings().size() * SETTING_ROW_H; }
 
     private void renderSettings(GuiGraphics g, int x, int y, Module module, float alpha) {
         int index = 0;
         for (Setting setting : module.getSettings()) {
             int rowY = y + index * SETTING_ROW_H;
-            g.fill(x + 3, rowY + 1, x + PANEL_W - 3, rowY + SETTING_ROW_H - 1,
-                withAlpha(0xFF101018, alpha));
+            g.fill(x + 3, rowY + 1, x + PANEL_W - 3, rowY + SETTING_ROW_H - 1, withAlpha(0xFF101018, alpha));
             drawText(g, setting.getName(), x + 8, rowY + 5, withAlpha(TEXT_DIM, alpha));
-
             if (setting instanceof NumberSetting number) {
                 String value = number.getStep() < 1.0
                     ? String.format(Locale.ROOT, "%.1f", number.getValue())
                     : String.format(Locale.ROOT, "%.0f", number.getValue());
                 drawText(g, value, x + PANEL_W - 34, rowY + 5, withAlpha(ACCENT, alpha));
-
-                int sx = x + 8;
-                int sw = PANEL_W - 16;
-                int sy = rowY + 21;
+                int sx = x + 8, sw = PANEL_W - 16, sy = rowY + 21;
                 g.fill(sx, sy, sx + sw, sy + 4, withAlpha(TRACK_OFF, alpha));
-                float progress = (float)((number.getValue() - number.getMin())
-                    / (number.getMax() - number.getMin()));
+                float progress = (float)((number.getValue() - number.getMin()) / (number.getMax() - number.getMin()));
                 progress = Math.max(0f, Math.min(1f, progress));
                 int fill = (int)(sw * progress);
                 g.fill(sx, sy, sx + fill, sy + 4, withAlpha(ACCENT, alpha));
@@ -186,8 +155,7 @@ public class ClickGUI extends Screen {
                 g.fill(knobX, ty, knobX + th, ty + th, withAlpha(TEXT, alpha));
             } else if (setting instanceof ModeSetting mode) {
                 String label = mode.getMode();
-                drawText(g, label, x + PANEL_W - 10 - label.length() * 5, rowY + 5,
-                    withAlpha(ACCENT, alpha));
+                drawText(g, label, x + PANEL_W - 10 - label.length() * 5, rowY + 5, withAlpha(ACCENT, alpha));
             }
             index++;
         }
@@ -197,64 +165,41 @@ public class ClickGUI extends Screen {
         int totalW = SIDEBAR_W + GAP + PANEL_W;
         int x0 = (this.width - totalW) / 2;
         int y0 = (this.height - SIDEBAR_H) / 2;
-
         int rowY = y0 + HEADER_H + 2;
         for (Category cat : Category.values()) {
             if (button == 0 && isHover(mx, my, x0, rowY, SIDEBAR_W, ROW_H)) {
-                if (panelCategory != cat) {
-                    panelCategory = cat;
-                    expandedModule = null;
-                    panelProgress = 0f;
-                }
+                if (panelCategory != cat) { panelCategory = cat; expandedModule = null; panelProgress = 0f; }
                 return;
             }
             rowY += ROW_H;
         }
-
         if (panelCategory == null) return;
-
         List<Module> mods = VoidwalkerClient.moduleManager.getByCategory(panelCategory);
         int px = x0 + SIDEBAR_W + GAP;
         int py = y0 + HEADER_H;
-
         for (Module m : mods) {
             if (isHover(mx, my, px, py, PANEL_W, ROW_H)) {
                 if (button == 1 && !m.getSettings().isEmpty()) {
                     expandedModule = expandedModule == m ? null : m;
                     return;
                 }
-                if (button == 0) {
-                    m.toggle();
-                    return;
-                }
+                if (button == 0) { m.toggle(); return; }
             }
             py += ROW_H;
-
             if (m == expandedModule && !m.getSettings().isEmpty()) {
                 int settingIndex = 0;
                 for (Setting setting : m.getSettings()) {
                     int settingY = py + settingIndex * SETTING_ROW_H;
                     if (setting instanceof NumberSetting number) {
-                        int sliderX = px + 8;
-                        int sliderW = PANEL_W - 16;
-                        int sliderY = settingY + 21;
+                        int sliderX = px + 8, sliderW = PANEL_W - 16, sliderY = settingY + 21;
                         if (button == 0 && isHover(mx, my, sliderX, sliderY - 3, sliderW, 10)) {
-                            double progress = Math.max(0.0, Math.min(1.0,
-                                (mx - sliderX) / (double) sliderW));
-                            number.setValue(number.getMin()
-                                + progress * (number.getMax() - number.getMin()));
+                            double progress = Math.max(0.0, Math.min(1.0, (mx - sliderX) / (double) sliderW));
+                            number.setValue(number.getMin() + progress * (number.getMax() - number.getMin()));
                             return;
                         }
-                    } else if (button == 0
-                            && isHover(mx, my, px + 3, settingY + 1, PANEL_W - 6, SETTING_ROW_H - 2)) {
-                        if (setting instanceof BoolSetting bool) {
-                            bool.toggle();
-                            return;
-                        }
-                        if (setting instanceof ModeSetting mode) {
-                            mode.cycle();
-                            return;
-                        }
+                    } else if (button == 0 && isHover(mx, my, px + 3, settingY + 1, PANEL_W - 6, SETTING_ROW_H - 2)) {
+                        if (setting instanceof BoolSetting bool) { bool.toggle(); return; }
+                        if (setting instanceof ModeSetting mode) { mode.cycle(); return; }
                     }
                     settingIndex++;
                 }
@@ -263,8 +208,7 @@ public class ClickGUI extends Screen {
         }
     }
 
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
+    @Override public boolean mouseClicked(MouseButtonEvent event, boolean doubled) {
         if (event.button() == 0 || event.button() == 1) {
             handleClick((int) event.x(), (int) event.y(), event.button());
             return true;
@@ -272,8 +216,7 @@ public class ClickGUI extends Screen {
         return super.mouseClicked(event, doubled);
     }
 
-    @Override
-    public boolean isPauseScreen() { return false; }
+    @Override public boolean isPauseScreen() { return false; }
 
     private static void drawText(GuiGraphics g, String text, int x, int y, int color) {
         Component styled = Component.literal(text).withStyle(style ->

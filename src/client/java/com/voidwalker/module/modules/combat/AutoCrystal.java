@@ -2,9 +2,6 @@ package com.voidwalker.module.modules.combat;
 
 import com.voidwalker.module.Category;
 import com.voidwalker.module.Module;
-import com.voidwalker.module.Module.BoolSetting;
-import com.voidwalker.module.Module.NumberSetting;
-import com.voidwalker.module.Module.Setting;
 import com.voidwalker.util.RotationUtil;
 import com.voidwalker.util.SilentRotations;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
@@ -21,29 +18,23 @@ public class AutoCrystal extends Module {
     private boolean silent = true;
     private double rotationSpeed = 0.6;
     private double jitter = 1.0;
-
     private int cooldown = 0;
     private float[] aimRot = null;
     private final Random random = new Random();
 
     public AutoCrystal() { super("AutoCrystal", "Detonates nearby crystals (silent rotation)", Category.COMBAT); }
 
-    @Override
-    public List<Setting> getSettings() {
-        return List.of(
-            new NumberSetting("Range", 3.0, 12.0, 0.5, () -> range, v -> range = clamp(v, 3.0, 12.0)),
-            new NumberSetting("Delay ticks", 0, 10, 1, () -> delayTicks, v -> delayTicks = (int) clamp(v, 0, 10)),
-            new BoolSetting("Silent rotations", () -> silent, v -> silent = v),
-            new NumberSetting("Rotation speed", 0.2, 1.0, 0.05, () -> rotationSpeed, v -> rotationSpeed = clamp(v, 0.2, 1.0)),
-            new NumberSetting("Aim jitter", 0.0, 4.0, 0.5, () -> jitter, v -> jitter = clamp(v, 0.0, 4.0))
-        );
+    @Override protected void onEnable() {
+        add(new NumberSetting("Range", 3.0, 12.0, 0.5, () -> range, v -> range = clamp(v, 3.0, 12.0)));
+        add(new NumberSetting("Delay ticks", 0, 10, 1, () -> delayTicks, v -> delayTicks = (int) clamp(v, 0, 10)));
+        add(new BoolSetting("Silent rotations", () -> silent, v -> silent = v));
+        add(new NumberSetting("Rotation speed", 0.2, 1.0, 0.05, () -> rotationSpeed, v -> rotationSpeed = clamp(v, 0.2, 1.0)));
+        add(new NumberSetting("Aim jitter", 0.0, 4.0, 0.5, () -> jitter, v -> jitter = clamp(v, 0.0, 4.0)));
     }
 
-    @Override
-    public void onTick() {
+    @Override public void onTick() {
         if (mc.player == null || mc.level == null) return;
         if (cooldown > 0) cooldown--;
-
         AABB box = mc.player.getBoundingBox().inflate(range);
         List<EndCrystal> crystals = mc.level.getEntitiesOfClass(EndCrystal.class, box);
         EndCrystal target = null;
@@ -75,6 +66,5 @@ public class AutoCrystal extends Module {
     }
 
     @Override public String getHudInfo() { return String.format(Locale.ROOT, "%.1f", range); }
-
     private static double clamp(double v, double min, double max) { return Math.max(min, Math.min(max, v)); }
 }

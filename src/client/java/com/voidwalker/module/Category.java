@@ -8,5 +8,5 @@ public enum Category {
     MISC("Misc");
 
     public final String display;
-    Category(String d) { this.display = d; }
+    Category(String display) { this.display = display; }
 }

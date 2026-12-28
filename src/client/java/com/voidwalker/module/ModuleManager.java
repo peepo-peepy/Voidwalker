@@ -1,54 +1,63 @@
 package com.voidwalker.module;
 
-import com.voidwalker.module.modules.combat.*;
-import java.util.ArrayList;
-import java.util.List;
+import com.voidwalker.event.EventBus;
+import com.voidwalker.event.EventHandler;
+import com.voidwalker.event.EventPriority;
+import com.voidwalker.event.EventListener;
+import com.voidwalker.event.TickEvent;
+import com.voidwalker.util.SilentRotations;
 
-public class ModuleManager {
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+public class ModuleManager implements EventListener {
     private final List<Module> modules = new ArrayList<>();
+    private final Map<String, Module> byName = new HashMap<>();
 
     public void init() {
-        // combat
-        add(new AntiBot());
-        add(new AutoArmor());
-        add(new AutoClicker());
-        add(new AutoCrystal());
-        add(new AutoTotem());
-        add(new AutoWeapon());
-        add(new Backtrack());
-        add(new BowAimbot());
-        add(new Criticals());
-        add(new HitBox());
-        add(new KillAura());
-        add(new Reach());
-        add(new Surround());
-        add(new TriggerBot());
-        add(new Velocity());
+        ModuleList.register(this);
+        EventBus.INSTANCE.registerListener(this);
+        ConfigManager.load(this);
     }
 
-    public void tick() {
-        com.voidwalker.util.SilentRotations.clear();
-        for (Module m : modules) {
-            m.checkKeybind();
-            if (m.isEnabled()) m.onTick();
+    public void add(Module module) {
+        modules.add(module);
+        byName.put(module.getName().toLowerCase(Locale.ROOT), module);
+    }
+
+    public void checkKeybinds() {
+        for (Module module : modules) module.checkKeybind();
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onTick(TickEvent event) {
+        SilentRotations.clear();
+        for (Module module : modules) {
+            if (module.isEnabled()) module.onTick();
         }
     }
 
-    private void add(Module m) { modules.add(m); }
     public List<Module> getModules() { return modules; }
 
-    public List<Module> getByCategory(Category c) {
+    public List<Module> getByCategory(Category category) {
         List<Module> out = new ArrayList<>();
-        for (Module m : modules) if (m.getCategory() == c) out.add(m);
+        for (Module module : modules) {
+            if (module.getCategory() == category) out.add(module);
+        }
         return out;
     }
 
     public Module getByName(String name) {
-        for (Module m : modules) if (m.getName().equalsIgnoreCase(name)) return m;
-        return null;
+        return byName.get(name.toLowerCase(Locale.ROOT));
     }
 
     public void disableAll() {
-        for (Module m : modules) m.setEnabled(false);
+        for (Module module : modules) module.setEnabled(false);
     }
+
+    public void saveConfig() { ConfigManager.save(this); }
+    public void loadConfig() { ConfigManager.load(this); }
 }

@@ -23,40 +23,30 @@ public class Hud {
     public void render(GuiGraphics g) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
-
         long now = System.nanoTime();
         float dt = Math.min((now - lastFrame) / 1_000_000_000f, 0.1f);
         lastFrame = now;
-
         int sw = g.guiWidth();
         g.drawString(mc.font, "voidwalker", 4, 4, 0xFF00FF88);
-
         List<Module> active = new ArrayList<>();
         for (Module m : VoidwalkerClient.moduleManager.getModules()) {
             if (m.isEnabled()) active.add(m);
         }
-
         entries.removeIf(e -> !e.module.isEnabled());
         for (Module m : active) {
             boolean exists = false;
             for (Entry e : entries) if (e.module == m) { exists = true; break; }
             if (!exists) entries.add(new Entry(m));
         }
-
-        entries.sort((a, b) -> Integer.compare(
-            mc.font.width(lineOf(b.module)),
-            mc.font.width(lineOf(a.module))
-        ));
-
+        entries.sort((a, b) -> Integer.compare(mc.font.width(lineOf(b.module)), mc.font.width(lineOf(a.module))));
         int targetY = 4;
         for (Entry e : entries) {
             e.targetY = targetY;
             if (e.y < 0) e.y = targetY;
-            else         e.y = approach(e.y, e.targetY, dt * 12f);
+            else e.y = approach(e.y, e.targetY, dt * 12f);
             e.appear = approach(e.appear, 1f, dt * 8f);
             targetY += 12;
         }
-
         for (Entry e : entries) {
             String line = lineOf(e.module);
             int w = mc.font.width(line);
@@ -64,7 +54,6 @@ public class Hud {
             int x = (int)(sw - w - 6 + slideX);
             int y = (int)e.y;
             float a = e.appear;
-
             g.fill(sw - 3, y, sw - 1, y + 9, withAlpha(0xFF00FF88, a));
             g.drawString(mc.font, line, x, y, withAlpha(0xFFFFFFFF, a));
         }

@@ -2,15 +2,12 @@ package com.voidwalker.module.modules.combat;
 
 import com.voidwalker.module.Category;
 import com.voidwalker.module.Module;
-import com.voidwalker.module.Module.NumberSetting;
-import com.voidwalker.module.Module.Setting;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -21,16 +18,12 @@ public class Backtrack extends Module {
 
     public Backtrack() { super("Backtrack", "Position history for lag shots", Category.COMBAT); }
 
-    @Override
-    public List<Setting> getSettings() {
-        return List.of(
-            new NumberSetting("History ticks", 1, 40, 1, () -> maxTicks, v -> maxTicks = (int) clamp(v, 1, 40)),
-            new NumberSetting("Max distance", 8, 64, 4, () -> maxDistance, v -> maxDistance = clamp(v, 8, 64))
-        );
+    @Override protected void onEnable() {
+        add(new NumberSetting("History ticks", 1, 40, 1, () -> maxTicks, v -> maxTicks = (int) clamp(v, 1, 40)));
+        add(new NumberSetting("Max distance", 8, 64, 4, () -> maxDistance, v -> maxDistance = clamp(v, 8, 64)));
     }
 
-    @Override
-    public void onTick() {
+    @Override public void onTick() {
         if (mc.level == null || mc.player == null) return;
         double maxSqr = maxDistance * maxDistance;
         for (Player p : mc.level.players()) {
@@ -49,6 +42,5 @@ public class Backtrack extends Module {
     }
 
     @Override public String getHudInfo() { return "" + maxTicks; }
-
     private static double clamp(double v, double min, double max) { return Math.max(min, Math.min(max, v)); }
 }

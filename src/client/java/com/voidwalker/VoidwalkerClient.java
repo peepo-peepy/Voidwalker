@@ -2,6 +2,8 @@ package com.voidwalker;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.logging.LogUtils;
+import com.voidwalker.event.EventBus;
+import com.voidwalker.event.TickEvent;
 import com.voidwalker.gui.ClickGUI;
 import com.voidwalker.gui.Hud;
 import com.voidwalker.module.ModuleManager;
@@ -40,7 +42,8 @@ public class VoidwalkerClient implements ClientModInitializer {
             while (openGuiKey.consumeClick()) {
                 if (client.screen == null) client.setScreen(clickGUI);
             }
-            moduleManager.tick();
+            moduleManager.checkKeybinds();
+            EventBus.INSTANCE.post(new TickEvent());
         });
 
         HudRenderCallback.EVENT.register((graphics, deltaTracker) -> {

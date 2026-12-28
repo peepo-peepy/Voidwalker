@@ -2,9 +2,6 @@ package com.voidwalker.module.modules.combat;
 
 import com.voidwalker.module.Category;
 import com.voidwalker.module.Module;
-import com.voidwalker.module.Module.BoolSetting;
-import com.voidwalker.module.Module.NumberSetting;
-import com.voidwalker.module.Module.Setting;
 import com.voidwalker.util.RotationUtil;
 import com.voidwalker.util.SilentRotations;
 import net.minecraft.tags.ItemTags;
@@ -12,7 +9,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Random;
 
@@ -33,17 +29,15 @@ public class KillAura extends Module {
     public KillAura() { super("KillAura", "Attacks nearby players (silent rotations)", Category.COMBAT); }
 
     @Override
-    public List<Setting> getSettings() {
-        return List.of(
-            new NumberSetting("Range", 2.0, 6.0, 0.1, () -> range, v -> range = clamp(v, 2.0, 6.0)),
-            new NumberSetting("CPS", 1, 20, 1, () -> cps, v -> cps = clamp(v, 1, 20)),
-            new NumberSetting("Hit chance %", 0, 100, 5, () -> hitChance, v -> hitChance = clamp(v, 0, 100)),
-            new BoolSetting("Silent rotations", () -> silent, v -> silent = v),
-            new BoolSetting("Visible check", () -> visibleCheck, v -> visibleCheck = v),
-            new BoolSetting("Weapon only", () -> weaponOnly, v -> weaponOnly = v),
-            new NumberSetting("Rotation speed", 0.2, 1.0, 0.05, () -> rotationSpeed, v -> rotationSpeed = clamp(v, 0.2, 1.0)),
-            new NumberSetting("Aim jitter", 0.0, 5.0, 0.5, () -> jitter, v -> jitter = clamp(v, 0, 5))
-        );
+    protected void onEnable() {
+        add(new NumberSetting("Range", 2.0, 6.0, 0.1, () -> range, v -> range = clamp(v, 2.0, 6.0)));
+        add(new NumberSetting("CPS", 1, 20, 1, () -> cps, v -> cps = clamp(v, 1, 20)));
+        add(new NumberSetting("Hit chance %", 0, 100, 5, () -> hitChance, v -> hitChance = clamp(v, 0, 100)));
+        add(new BoolSetting("Silent rotations", () -> silent, v -> silent = v));
+        add(new BoolSetting("Visible check", () -> visibleCheck, v -> visibleCheck = v));
+        add(new BoolSetting("Weapon only", () -> weaponOnly, v -> weaponOnly = v));
+        add(new NumberSetting("Rotation speed", 0.2, 1.0, 0.05, () -> rotationSpeed, v -> rotationSpeed = clamp(v, 0.2, 1.0)));
+        add(new NumberSetting("Aim jitter", 0.0, 5.0, 0.5, () -> jitter, v -> jitter = clamp(v, 0, 5)));
     }
 
     @Override
@@ -53,10 +47,7 @@ public class KillAura extends Module {
 
         if (weaponOnly) {
             var hand = mc.player.getMainHandItem();
-            if (!hand.is(ItemTags.SWORDS) && !hand.is(ItemTags.AXES)) {
-                aimRot = null;
-                return;
-            }
+            if (!hand.is(ItemTags.SWORDS) && !hand.is(ItemTags.AXES)) { aimRot = null; return; }
         }
 
         Player target = findTarget();
@@ -72,7 +63,6 @@ public class KillAura extends Module {
             float jy = jitter > 0 ? RotationUtil.jitter(random, (float) jitter) : 0f;
             float jp = jitter > 0 ? RotationUtil.jitter(random, (float) jitter * 0.5f) : 0f;
             SilentRotations.set(RotationUtil.wrapDegrees(aimRot[0] + jy), aimRot[1] + jp);
-
             if (Math.abs(RotationUtil.wrapDegrees(desired[0] - aimRot[0])) > 8f) return;
         } else {
             mc.player.setYRot(desired[0]);
@@ -104,6 +94,5 @@ public class KillAura extends Module {
     }
 
     @Override public String getHudInfo() { return String.format(Locale.ROOT, "%.1f", range); }
-
     private static double clamp(double v, double min, double max) { return Math.max(min, Math.min(max, v)); }
 }
